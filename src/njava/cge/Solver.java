@@ -18,6 +18,11 @@ final class Solver {
     Solver(Row[] rows, String[] unknown, boolean[] positive) { this.rows = rows; this.n = unknown.length; this.unknown = unknown; this.positive = positive; }
 
     private double[] f, scale;
+    /** Equations are solved up to this part of their first errors (Newton homotopy): one at the starting values, zero at the solution. */
+    private double[] first;
+    private double part;
+    void errors(double[] x) { first = null; first = values(x); part = 1; }
+    void part(double p) { part = p; }
     private int[][] col;
     private double[][] val;
 
@@ -42,6 +47,7 @@ final class Solver {
             col[i] = Arrays.copyOf(g.at, g.n);
             val[i] = new double[g.n];
             for (int k = 0; k < g.n; k++) val[i][k] = g.d[g.at[k]];
+            if (first != null) f[i] -= part * first[i];
         }
         g.clear();
     }
@@ -52,7 +58,7 @@ final class Solver {
             Row r = rows[i];
             double a = r.node.ev(x);
             if (r.pair >= 0) { double b = x[r.pair] - r.low, u = a / r.scale; a = u + b - Math.sqrt(u * u + b * b); }
-            v[i] = a;
+            v[i] = first == null ? a : a - part * first[i];
         }
         return v;
     }

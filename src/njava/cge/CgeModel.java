@@ -424,6 +424,19 @@ public final class CgeModel {
             if (q.solver.solve(y, 25)) { x = y; done = next; h *= 1.7; if (done >= 1) { store(q, x); return mid; } }
             else { why = q.solver.trouble; h /= 2; if (h < 1.0 / 2048) break; }
         }
+        // parameters that switch equations on have no way in between: start from the new equations and wear down their errors
+        x = x0;
+        s = system(now, true);
+        s.solver.errors(x0);
+        double gone = 0;
+        h = 0.1;
+        while (gone < 1) {
+            double next = Math.min(1, gone + h);
+            double[] y = x.clone();
+            s.solver.part(1 - next);
+            if (s.solver.solve(y, 25)) { x = y; gone = next; h *= 1.7; if (gone >= 1) { store(s, x); return now; } }
+            else { h /= 2; if (h < 1.0 / 2048) break; }
+        }
         throw new IllegalStateException("No solution was found" + (done > 0 ? " beyond " + Out.f(100 * done, 1) + "% of the change" : "") + ": " + why + ". The change may be more than this economy can absorb, or the closure may not fit it.");
     }
 

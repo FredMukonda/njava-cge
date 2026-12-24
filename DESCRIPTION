@@ -1,5 +1,5 @@
 Package: cge
-Version: 1.1.0
+Version: 1.1.1
 Title: Computable general equilibrium (CGE) modelling and social accounting matrices (SAM)
 Description: One place for CGE modelling in pure Java. A language in which models are written as sets, parameters, variables and equations, much as on paper, and fifteen ready-made models, from two goods and two factors to a full country model for any social accounting matrix: trade, taxes, quotas, market power, increasing returns, trade theory, tariff wars, Krugman and Melitz firms, structuralist closures, energy and carbon policy, and a model of the world by regions with carbon markets, leakage, border charges and climate damage, on World Bank data for regions of your choice. Exact and linear (Johansen, Euler) solutions, complementarity, closures, recursive dynamics, optimal policy and Nash equilibria, sensitivity analysis with random elasticities. Tools to build a SAM from input-output tables, national accounts or World Bank data, to estimate missing cells, to balance it by cross entropy, least squares or RAS, to aggregate and split it, and to compute multipliers and structural paths.
 Author: NJava project
