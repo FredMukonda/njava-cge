@@ -1,0 +1,4 @@
+title Three goods with subsistence consumption
+note Demand follows the linear expenditure system: households first buy a minimum of each good and divide the rest in fixed shares.
+par elas(i): farm 0.6, industry 1.1, services 1.2
+par frisch minus income over income above subsistence = -3

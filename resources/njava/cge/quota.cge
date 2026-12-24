@@ -1,0 +1,13 @@
+title Textbook economy with limits on imports
+note A limit creates a scarcity rent: buyers pay more than the world price and the tariff, and the household (or the foreign seller) keeps the difference.
+set k other name for households: {hh}
+par limit(i) largest volume of imports (0 means no limit) = 0
+par abroad(i) share of the rent that foreign sellers keep = 0
+var RENT(i) rent on imports as a share of the world price = 0 if M0(i) > 0
+eq no_limit(i) if M0(i) > 0 and limit(i) == 0: RENT(i) = 0
+eq import_limit(i) if M0(i) > 0 and limit(i) > 0: limit(i) >= M(i) with RENT(i)
+eq import_demand(i) if M0(i) > 0: M(i) = M0(i)*Q(i)/Q0(i)*(PQ(i)/((1+tm(i)+RENT(i))/(1+tm0(i))*pwm(i)*EXR))^sigma(i)
+eq composite(i): PQ(i)*Q(i) = (1+tm(i)+RENT(i))*pwm(i)*EXR*M(i) + PD(i)*D(i)
+eq income(hh): Y(hh) = sum(f, own(hh,f)*W(f)*FS(f)) + TR(hh)*CPI + Y0(hh)/sum(k, Y0(k))*sum(i, (1-abroad(i))*RENT(i)*pwm(i)*EXR*M(i))
+eq foreign_balance: sum(i, pwe(i)*E(i)) + SF = sum(i, (1+abroad(i)*RENT(i))*pwm(i)*M(i)) + walras
+out TARIFF(i) tariff that would do the same, in % = 100*(tm(i)+RENT(i))

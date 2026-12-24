@@ -1,0 +1,54 @@
+title Countries that trade with each other
+note Every country makes its own variety of each good, buyers mix the varieties (Armington), and tariff money goes to the household. World prices react, so a large country can gain from a tariff and lose from a tariff war.
+
+set r, s, o countries: north south
+set i, j goods: farm industry
+set f factors: labour capital
+set anchor country whose budget is checked: north
+par X0(i,s,r) sales of good i by s to r in the base year:
+   farm.north.north 60, farm.north.south 20, farm.south.north 30, farm.south.south 70,
+   industry.north.north 180, industry.north.south 40, industry.south.north 30, industry.south.south 60
+par fshare(f,i,s) factor shares in cost:
+   labour.farm.north 0.5, capital.farm.north 0.5, labour.farm.south 0.7, capital.farm.south 0.3,
+   labour.industry.north 0.6, capital.industry.north 0.4, labour.industry.south 0.5, capital.industry.south 0.5
+par sigma(i) elasticity between varieties = 4
+par sigmaf(i) elasticity between factors = 0.8
+par Z0(i,s) output in the base year = sum(r, X0(i,s,r))
+par Q0(i,r) use in the base year = sum(s, X0(i,s,r))
+par F0(f,i,s) factor use in the base year = fshare(f,i,s)*Z0(i,s)
+par FS(f,s) factor supply = sum(i, F0(f,i,s))
+par gap(r) spending above income, a transfer from abroad = sum(i, Q0(i,r) - Z0(i,r))
+par alpha(i,r) budget shares = Q0(i,r)/sum(j, Q0(j,r))
+par tar(i,s,r) tariff of r on good i from s = 0
+par duty(r) tariff of r on all imports = 0
+par ice(i,s,r) trade cost factor (iceberg) = 1
+par TFP(i,s) productivity = 1
+
+var X(i,s,r) sales at the factory gate = X0(i,s,r)
+var Z(i,s) output = Z0(i,s)
+var P(i,s) price at the factory gate = 1
+var PQ(i,r) price of the mix = 1
+var Q(i,r) use = Q0(i,r)
+var F(f,i,s) factor use = F0(f,i,s)
+var W(f,s) factor price = 1
+var Y(r) spending = sum(i, Q0(i,r))
+var PW price of all output in the world = 1
+var walras check: zero in equilibrium = 0
+
+eq varieties(i,s,r): X(i,s,r) = X0(i,s,r)*ice(i,s,r)*Q(i,r)/Q0(i,r)*(PQ(i,r)/(ice(i,s,r)*P(i,s)*(1+tar(i,s,r)+duty(r)*(s != r))))^sigma(i)
+eq mix(i,r): PQ(i,r)*Q(i,r) = sum(s, P(i,s)*(1+tar(i,s,r)+duty(r)*(s != r))*X(i,s,r))
+eq demand(i,r): PQ(i,r)*Q(i,r) = alpha(i,r)*Y(r)
+eq output(i,s): Z(i,s) = sum(r, X(i,s,r))
+eq factor_use(f,i,s): F(f,i,s) = F0(f,i,s)*Z(i,s)/Z0(i,s)/TFP(i,s)*(P(i,s)*TFP(i,s)/W(f,s))^sigmaf(i)
+eq zero_profit(i,s): P(i,s)*Z(i,s) = sum(f, W(f,s)*F(f,i,s))
+eq factor_market(f,s): sum(i, F(f,i,s)) = FS(f,s)
+eq income(r): Y(r) = sum(f, W(f,r)*FS(f,r)) + sum(i, sum(s, (tar(i,s,r)+duty(r)*(s != r))*P(i,s)*X(i,s,r))) + gap(r)*PW + (r in anchor)*walras
+eq world_price: PW = sum(i, sum(s, P(i,s)*Z0(i,s)))/sum(i, sum(s, Z0(i,s)))
+numeraire PW
+
+out EV(r) gain in welfare at base prices = Y(r)/prod(i, PQ(i,r)^alpha(i,r)) - base(Y(r))
+out WELFARE(r) welfare = Y(r)/prod(i, PQ(i,r)^alpha(i,r))
+out TOT(r) terms of trade = (sum(i, sum(s if s != r, P(i,r)*base(X(i,r,s))))/sum(i, sum(s if s != r, base(X(i,r,s)))))/(sum(i, sum(s if s != r, P(i,s)*base(X(i,s,r))))/sum(i, sum(s if s != r, base(X(i,s,r)))))
+out EXPORTS(r) volume of exports = sum(i, sum(s if s != r, X(i,r,s)))
+out OUTPUT(i,r) output = Z(i,r)
+out REAL(f,r) real factor price = W(f,r)/prod(i, PQ(i,r)^alpha(i,r))

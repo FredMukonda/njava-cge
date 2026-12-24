@@ -1,0 +1,39 @@
+title Small open economy, two goods and two factors
+note World prices are given. Growth of one factor expands the good that uses it most and shrinks the other (Rybczynski). A higher price of one good raises the real reward of the factor it uses most and lowers the other's (Stolper-Samuelson).
+
+set i, j goods: food cloth
+set f factors: labour capital
+par F0(f,i) factor use in the base year: labour.food 80, capital.food 40, labour.cloth 40, capital.cloth 80
+par C0(i) consumption in the base year: food 100, cloth 140
+par X0(i) output in the base year = sum(f, F0(f,i))
+par sigma(i) elasticity of substitution between factors = 0.8
+par pw(i) world price = 1
+par tar(i) import tariff or, on an exported good, export subsidy = 0
+par FS(f) factor supply = sum(i, F0(f,i))
+par A(i) productivity = 1
+par alpha(i) budget shares = C0(i)/sum(j, C0(j))
+
+var X(i) output = X0(i)
+var P(i) price at home = 1
+var F(f,i) factor use = F0(f,i)
+var W(f) factor price = 1
+var WD(f,i) factor price in a sector compared with the average = 1
+var C(i) consumption = C0(i)
+var T(i) net imports = C0(i) - X0(i)
+var Y income = sum(f, FS(f))
+
+eq price(i): P(i) = pw(i)*(1 + tar(i))
+eq factor_use(f,i): F(f,i) = F0(f,i)*X(i)/X0(i)/A(i)*(P(i)*A(i)/(W(f)*WD(f,i)))^sigma(i)
+eq zero_profit(i): P(i)*X(i) = sum(f, W(f)*WD(f,i)*F(f,i))
+eq factor_market(f): sum(i, F(f,i)) = FS(f)
+eq income: Y = sum(f, sum(i, W(f)*WD(f,i)*F(f,i))) + sum(i, tar(i)*pw(i)*T(i))
+eq demand(i): P(i)*C(i) = alpha(i)*Y
+eq trade(i): T(i) = C(i) - X(i)
+fix WD(f,i)
+closure specific_capital capital cannot move between sectors (short run): fix F('capital',i); free WD('capital',i); fix W('capital')
+
+out EV gain in welfare at base prices = Y/prod(i, P(i)^alpha(i)) - base(Y)
+out TRADE value of net imports at world prices = sum(i, pw(i)*T(i))
+out OUTPUT(i) output = X(i)
+out NETIMP(i) net imports = T(i)
+out REAL(f,i) real factor price by sector = W(f)*WD(f,i)/prod(j, P(j)^alpha(j))

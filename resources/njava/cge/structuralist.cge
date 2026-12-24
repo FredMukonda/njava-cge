@@ -1,0 +1,62 @@
+title A structuralist economy
+note Industry sets its price as a markup on wages and imported inputs and makes what is demanded. Food supply is fixed and its price clears the market. Workers save little, owners more, and investment does not wait for saving (after Lance Taylor).
+
+set i, j goods: food industry
+set h, k classes: workers owners farmers
+par C0(i,h) consumption in the base year:
+   food.workers 40, industry.workers 45, food.owners 10, industry.owners 40, food.farmers 25, industry.farmers 40
+par INV0 investment in the base year = 45
+par EX0 exports in the base year = 30
+par M0 imported inputs in the base year = 40
+par FOOD supply of food = sum(h, C0('food',h))
+par X0 industrial output in the base year = sum(h, C0('industry',h)) + INV0 + EX0
+par WB0 wages in the base year = 90
+par PR0 profits in the base year = X0 - WB0 - M0
+par lab workers per unit of output = WB0/X0
+par imp imports per unit of output = M0/X0
+par wage wage in money = 1
+par index share of food prices that wages follow = 0
+par exr exchange rate = 1
+par etaf elasticity of exports to the relative price = 1
+par engel(h) income elasticity of food = 0.5
+par Yc0(h) income in the base year = (h == 'workers')*WB0 + (h == 'owners')*PR0 + (h == 'farmers')*FOOD
+par save(h) saving rate = 1 - sum(i, C0(i,h))/Yc0(h)
+par bf(h) food share in extra spending = engel(h)*C0('food',h)/sum(i, C0(i,h))
+par sf(h) subsistence food = (C0('food',h) - bf(h)*sum(i, C0(i,h)))/(1 - bf(h))
+par INV investment in real terms = INV0
+par EXW world demand for exports = EX0
+
+var X industrial output = X0
+var PI price of industrial goods = 1
+var PF price of food = 1
+var W wage = 1
+var MARK markup over wages and imports = X0/(WB0 + M0) - 1
+var YC(h) income = Yc0(h)
+var C(i,h) consumption = C0(i,h)
+var EX exports = EX0
+var S saving of the classes = sum(h, save(h)*Yc0(h))
+var SF foreign saving = M0 - EX0
+var walras check: saving minus investment = 0
+
+eq wage: W = wage*PF^index
+eq price: PI = (1 + MARK)*(W*lab + exr*imp)
+eq income(h): YC(h) = (h == 'workers')*W*lab*X + (h == 'owners')*MARK*(W*lab + exr*imp)*X + (h == 'farmers')*PF*FOOD
+eq food_demand(h): PF*C('food',h) = PF*sf(h) + bf(h)*((1-save(h))*YC(h) - PF*sf(h))
+eq industry_demand(h): PI*C('industry',h) = (1-bf(h))*((1-save(h))*YC(h) - PF*sf(h))
+eq exports: EX = EXW*(exr/PI)^etaf
+eq food_market: sum(h, C('food',h)) = FOOD
+eq industry_market: X = sum(h, C('industry',h)) + INV + EX
+eq saving: S = sum(h, save(h)*YC(h))
+eq foreign: SF = exr*imp*X - PI*EX
+eq balance: S + SF = PI*INV + walras
+fix MARK
+closure full_capacity output cannot grow, so the markup and prices adjust (forced saving): fix X; free MARK
+
+out OUTPUT industrial output = X
+out EMPLOYMENT workers in industry = lab*X
+out PRICES consumer prices = (PF*sum(h, C0('food',h)) + PI*sum(h, C0('industry',h)))/sum(i, sum(h, C0(i,h)))
+out RWAGE real wage = W/((PF*sum(h, C0('food',h)) + PI*sum(h, C0('industry',h)))/sum(i, sum(h, C0(i,h))))
+out LSHARE share of wages in income = W*lab*X/sum(h, YC(h))
+out FORSAV foreign saving = SF
+out FOODP price of food = PF
+out INCOME(h) real income of the classes = YC(h)/((PF*sum(k, C0('food',k)) + PI*sum(k, C0('industry',k)))/sum(i, sum(k, C0(i,k))))

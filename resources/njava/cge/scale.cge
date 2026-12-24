@@ -1,0 +1,4 @@
+title Textbook economy with increasing returns
+note A part of value added is a fixed cost, so the average cost falls when output grows. Price equals average cost (free entry or regulation).
+par fixedcost(j) share of value added that does not depend on output = 0.2
+eq value_added(j): V(j) = V0(j)*(fixedcost(j) + (1-fixedcost(j))*Z(j)/Z0(j))

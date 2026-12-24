@@ -1,0 +1,116 @@
+title Energy, emissions and carbon policy
+note Firms combine materials with a mix of value added and energy. Energy is power or fuel, and fuel is coal, oil or gas. Burning fuel emits CO2. A cap or a tax on carbon raises the price of each fuel by its carbon content, and the money goes back to the household.
+note For a path over the years, let capital, labour and technology grow: path(2025, 2050, "FS('capital') = (1-dep)*FS('capital') + ror*INV; ...").
+
+set i, j goods: goods services power coal oil gas
+set m(i) materials: goods services
+set u(i) fuels: coal oil gas
+set f factors: labour capital
+set home household: home
+set si saving and investment: s_i
+
+sam
+              goods services    power     coal      oil      gas   labour  capital     home      s_i
+  goods         300    113.5     10.5        6        5        3        .        .    249.5    184.5
+  services      116      160      9.5        4        4        2        .        .      334       41
+  power          34       13        4      2.5        1      0.5        .        .       22        .
+  coal           12        2     15.5        1        .        .        .        .        4        .
+  oil          18.5     15.5      2.5        1        2      0.5        .        .     21.5        .
+  gas             8        4        7        .      0.5      0.5        .        .        8        .
+  labour        187      246       11     10.5        6        4        .        .        .        .
+  capital     196.5    116.5       17      9.5       43     17.5        .        .        .        .
+  home            .        .        .        .        .        .    464.5      400        .        .
+  s_i             .        .        .        .        .        .        .        .    225.5        .
+end
+
+par IO0(i,j) inputs in the base year = sam(i,j)
+par F0(f,j) factor use in the base year = sam(f,j)
+par C0(i) consumption in the base year = sum(home, sam(i,home))
+par I0(i) investment in the base year = sum(si, sam(i,si))
+par V0(j) value added in the base year = sum(f, F0(f,j))
+par MT0(j) materials in the base year = sum(m, IO0(m,j))
+par FL0(j) fuel in the base year = sum(u, IO0(u,j))
+par EN0(j) energy in the base year = FL0(j) + IO0('power',j)
+par KE0(j) value added and energy in the base year = V0(j) + EN0(j)
+par X0(j) output in the base year = MT0(j) + KE0(j)
+par Y0 income in the base year = sum(j, V0(j))
+par stop(j) elasticity between materials and the rest = 0.2
+par ske(j) elasticity between value added and energy = 0.4
+par sva(j) elasticity between labour and capital = 0.8
+par sen(j) elasticity between power and fuel = 0.7
+par sfu(j) elasticity between fuels = 1.2
+par sc elasticity of consumption between goods = 0.6
+par FS(f) factor supply = sum(j, F0(f,j))
+par TFP(j) productivity of value added = 1
+par AEEI(j) energy efficiency = 1
+par ef(u) tonnes of CO2 per unit of fuel: coal 6, oil 3, gas 2
+par ctax tax on a tonne of CO2 = 0
+par cap limit on emissions (0 means none) = 0
+par save saving rate = sum(i, I0(i))/Y0
+par dep depreciation rate = 0.05
+par ror capital services per unit of capital = 0.12
+
+var X(j) output = X0(j)
+var P(j) price = 1
+var MT(j) materials = MT0(j)
+var PM(j) price of materials = 1
+var KE(j) value added and energy = KE0(j)
+var PKE(j) price of value added and energy = 1
+var V(j) value added = V0(j)
+var PV(j) price of value added = 1
+var EN(j) energy = EN0(j)
+var PEN(j) price of energy = 1
+var FL(j) fuel = FL0(j) if FL0(j) > 0
+var PFL(j) price of fuel = 1 if FL0(j) > 0
+var IO(i,j) inputs = IO0(i,j) if IO0(i,j) > 0
+var F(f,j) factor use = F0(f,j)
+var W(f) factor price = 1
+var PU(i) price with the carbon charge = 1
+var PCARB price of carbon = 0
+var EMIT emissions = sum(u, ef(u)*(sum(j, IO0(u,j)) + C0(u)))
+var Y income of the household = Y0
+var C(i) consumption = C0(i) if C0(i) > 0
+var CPI consumer prices = 1
+var INV investment = sum(i, I0(i))
+var PINV price of investment = 1
+var walras check: zero in equilibrium = 0
+
+eq user_price(i): PU(i) = P(i) + sum(u if u == i, ef(u))*(PCARB + ctax)
+eq materials(j): MT(j) = MT0(j)*X(j)/X0(j)*(P(j)/PM(j))^stop(j)
+eq value_energy(j): KE(j) = KE0(j)*X(j)/X0(j)*(P(j)/PKE(j))^stop(j)
+eq cost(j): P(j)*X(j) = PM(j)*MT(j) + PKE(j)*KE(j)
+eq material_price(j): PM(j)*MT0(j) = sum(m, PU(m)*IO0(m,j))
+eq material_use(m,j) if IO0(m,j) > 0: IO(m,j) = IO0(m,j)*MT(j)/MT0(j)
+eq value_added(j): V(j) = V0(j)*KE(j)/KE0(j)*(PKE(j)/PV(j))^ske(j)
+eq energy(j): EN(j) = EN0(j)*KE(j)/KE0(j)*(PKE(j)/PEN(j))^ske(j)
+eq value_energy_cost(j): PKE(j)*KE(j) = PV(j)*V(j) + PEN(j)*EN(j)
+eq factor_use(f,j): F(f,j) = F0(f,j)*V(j)/V0(j)/TFP(j)*(PV(j)*TFP(j)/W(f))^sva(j)
+eq factor_cost(j): PV(j)*V(j) = sum(f, W(f)*F(f,j))
+eq power_use(j) if IO0('power',j) > 0: IO('power',j) = IO0('power',j)*EN(j)/EN0(j)/AEEI(j)*(PEN(j)*AEEI(j)/PU('power'))^sen(j)
+eq fuel(j) if FL0(j) > 0: FL(j) = FL0(j)*EN(j)/EN0(j)/AEEI(j)*(PEN(j)*AEEI(j)/PFL(j))^sen(j)
+eq energy_cost(j): PEN(j)*EN(j) = sum(i if i == 'power' and IO0(i,j) > 0, PU(i)*IO(i,j)) + (FL0(j) > 0)*PFL(j)*FL(j)
+eq fuel_use(u,j) if IO0(u,j) > 0: IO(u,j) = IO0(u,j)*FL(j)/FL0(j)*(PFL(j)/PU(u))^sfu(j)
+eq fuel_cost(j) if FL0(j) > 0: PFL(j)*FL(j) = sum(u if IO0(u,j) > 0, PU(u)*IO(u,j))
+eq emissions: EMIT = sum(u, ef(u)*(sum(j if IO0(u,j) > 0, IO(u,j)) + (C0(u) > 0)*C(u)))
+eq no_cap if cap == 0: PCARB = 0
+eq carbon_cap if cap > 0: cap >= EMIT with PCARB
+eq income: Y = sum(f, W(f)*FS(f)) + (PCARB + ctax)*EMIT + walras
+eq demand(i) if C0(i) > 0: C(i) = C0(i)*(1-save)*Y/CPI/sum(j, C0(j))*(CPI/PU(i))^sc
+eq prices: CPI = (sum(i if C0(i) > 0, C0(i)/sum(j, C0(j))*PU(i)^(1-sc)))^(1/(1-sc))
+eq investment_price: PINV = sum(i, I0(i)*PU(i))/sum(i, I0(i))
+eq investment: PINV*INV = save*Y
+eq goods_market(i): X(i) = sum(j if IO0(i,j) > 0, IO(i,j)) + (C0(i) > 0)*C(i) + I0(i)*INV/sum(j, I0(j))
+eq factor_market(f): sum(j, F(f,j)) = FS(f)
+numeraire CPI
+
+out EMISSIONS CO2 emissions = EMIT
+out CPRICE price of a tonne of CO2 = PCARB + ctax
+out CREVENUE money from carbon = (PCARB + ctax)*EMIT
+out GDP real GDP at base prices = sum(i, (C0(i) > 0)*C(i)) + INV
+out EV gain in welfare (consumption) at base prices = (1-save)*Y/CPI - base((1-save)*Y)
+out INTENSITY emissions per unit of GDP = EMIT/(sum(i, (C0(i) > 0)*C(i)) + INV)
+out OUTPUT(i) output = X(i)
+out USER(i) price paid by users = PU(i)
+out CONS(i) consumption = C(i) if C0(i) > 0
+out REAL(f) real factor price = W(f)/CPI
+out ENERGY(j) energy use by sector = EN(j)

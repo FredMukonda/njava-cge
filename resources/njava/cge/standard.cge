@@ -1,0 +1,283 @@
+title Standard country model
+note A model in the tradition of the IFPRI standard model (Lofgren, Harris and Robinson 2002) and PEP-1-1: activities and goods, households, companies, government and the rest of the world, with the features a matrix has. Sets may be empty.
+note Name the accounts of your matrix: model("standard", sam, "a = ...; c = ...; f = ...; h = ...; gov = ...; ts = ...; tm = ...; ty = ...; si = ...; row = ...").
+
+set a, a2 activities: a_farm a_industry a_services
+set c, c2 goods: c_farm c_industry c_services
+set f, f2 factors: labour capital
+set h households: rural urban
+set e companies: firms
+set d, d2 households and companies: {h} {e}
+set gov government: gov
+set ts taxes on sales: tax_sales
+set tm taxes on imports: tax_imp
+set te taxes on exports: tax_exp
+set ta taxes on production: tax_prod
+set tf taxes on factor use: tax_payroll
+set ty taxes on income: tax_inc
+set mg trade and transport margins: margins
+set si saving and investment: s_i
+set row rest of the world: row
+set fs(f) factors that cannot move (closure specific): capital
+
+sam
+              a_farm a_industry a_services c_farm c_industry c_services labour capital rural urban firms gov tax_prod tax_sales tax_imp tax_exp tax_payroll tax_inc margins s_i row
+  a_farm          .        .          .      210        .          .        .       .     30     .     .   .       .         .       .       .        .        .        .     .   .
+  a_industry      .        .          .        .      420          .        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  a_services      .        .          .        .        .        520        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  c_farm         25       80         10        .        .          .        .       .     50    45     .   .       .         .       .       .        .        .        .     5  35
+  c_industry     35      130         75        .        .          .        .       .     70   115     .  10       .         .       .       .        .        .        .   125  95
+  c_services     15       50         90        .        .          .        .       .     40   145     . 110       .         .       .       .        .        .       45    15  30
+  labour         95       55        180        .        .          .        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  capital        70       90        140        .        .          .        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  rural           .        .          .        .        .          .      130      70      .     5    10  15       .         .       .       .        .        .        .     .  10
+  urban           .        .          .        .        .          .      200      70      .     .    85  20       .         .       .       .        .        .        .     .   5
+  firms           .        .          .        .        .          .        .     155      .     .     .   5       .         .       .       .        .        .        .     .   .
+  gov             .        .          .        .        .          .        .       .      .     .     .   .      30        47      24       3       10       65        .     .  12
+  tax_prod        0       10         20        .        .          .        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  tax_sales       .        .          .        2       30         15        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  tax_imp         .        .          .        2       22          .        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  tax_exp         .        .          .        3        .          .        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  tax_payroll     0        5          5        .        .          .        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  tax_inc         .        .          .        .        .          .        .       .      5    40    20   .       .         .       .       .        .        .        .     .   .
+  margins         .        .          .       15       30          .        .       .      .     .     .   .       .         .       .       .        .        .        .     .   .
+  s_i             .        .          .        .        .          .        .       .     45    30    35  25       .         .       .       .        .        .        .     .  10
+  row             .        .          .       18      153          5        .       5      .     .    10   6       .         .       .       .        .        .        .     .   .
+end
+
+# ---------------------------------------------------------------- the matrix
+par QF0(f,a) factor use in the base year = sam(f,a)
+par onfactor(tf,f) 1 if a tax account of factor use belongs to this factor = 0
+par TF0(f,a) taxes on factor use in the base year = sum(tf, sam(tf,a)*(onfactor(tf,f) + (sum(f2, onfactor(tf,f2)) == 0)*QF0(f,a)/sum(f2, QF0(f2,a))))
+par QINT0(c,a) inputs in the base year = sam(c,a)
+par TA0(a) production tax in the base year = sum(ta, sam(ta,a))
+par QVA0(a) value added in the base year = sum(f, QF0(f,a) + TF0(f,a))
+par QIN0(a) inputs together in the base year = sum(c, QINT0(c,a))
+par QA0(a) output in the base year = QVA0(a) + QIN0(a) + TA0(a)
+par QHA0(a,h) home consumption in the base year = sam(a,h)
+par SOLD0(a) output for the market = QA0(a) - sum(h, QHA0(a,h))
+par QX0(c) output of goods in the base year = sum(a, sam(a,c))
+par TE0(c) export taxes in the base year = sum(te, sam(te,c))
+par XROW(c) exports as recorded = sum(row, sam(c,row))
+par reexport(c) 1 if exports exceed what is made at home = XROW(c) - TE0(c) > 0 and XROW(c) - TE0(c) >= QX0(c)
+par QE0(c) exports in the base year = (1 - reexport(c))*(XROW(c) - TE0(c))
+par QER0(c) exports from the pool of home and foreign goods = reexport(c)*XROW(c)
+par QD0(c) home sales in the base year = QX0(c) - QE0(c)
+par QM0(c) imports in the base year = sum(row, sam(row,c))
+par TM0(c) import duties in the base year = sum(tm, sam(tm,c))
+par TS0(c) sales taxes in the base year = sum(ts, sam(ts,c))
+par MG0(c) margins in the base year = sum(mg, sam(mg,c))
+par GOOD0(c) home and imported goods in the base year = QD0(c) + QM0(c) + TM0(c)
+par QQ0(c) supply for home use in the base year = GOOD0(c) + MG0(c) + TS0(c)
+par QH0(c,h) consumption in the base year = sam(c,h)
+par QG0(c) public consumption in the base year = sum(gov, sam(c,gov))
+par QI0(c) investment in the base year = sum(si, sam(c,si))
+par EH0(h) spending of households in the base year = sum(c, QH0(c,h)) + sum(a, QHA0(a,h))
+par YF0(f) factor income in the base year = sum(a, QF0(f,a)) + sum(row, sam(f,row))
+par YI0(d) income in the base year = sum(f, sam(d,f)) + sum(d2, sam(d,d2)) + sum(gov, sam(d,gov)) + sum(row, sam(d,row))
+par SAV0(d) saving in the base year = sum(si, sam(si,d))
+par TY0(d) income tax in the base year = sum(ty, sam(ty,d))
+
+# ---------------------------------------------------------------- elasticities: conventions, not estimates
+par sigmatop(a) elasticity between value added and inputs = 0
+par sigmava(a) elasticity between factors = 0.8
+par sigmat(c) elasticity between exports and home sales = 2
+par sigmaq(c) elasticity between imports and home goods = 2
+par etae(c) elasticity of foreign demand (0: the world price is given) = 0
+par elas(c,h) income elasticity of demand = 1
+par elash(a,h) income elasticity of home consumption = 1
+par frisch(h) minus spending over spending above subsistence = -1
+
+# ---------------------------------------------------------------- rates and shares
+par share(f,a) factor shares with taxes = (QF0(f,a) + TF0(f,a))/QVA0(a)
+par ica(c,a) input of a good per unit of all inputs = QINT0(c,a)/QIN0(a) if QIN0(a) > 0
+par theta(a,c) goods per unit of output for the market = sam(a,c)/SOLD0(a)
+par trans(mg,c) margin services bought by each margin account = sam(c,mg)/sum(c2, sam(c2,mg)) if sum(c2, sam(c2,mg)) != 0
+par icm(c2,c) margin services per unit of supply = sum(mg, trans(mg,c2)*sam(mg,c))/QQ0(c)
+par rta(a) production tax rate = TA0(a)/QA0(a)
+par rtf(f,a) tax rate on factor use = TF0(f,a)/QF0(f,a) if QF0(f,a) > 0
+par rtm(c) tariff rate = TM0(c)/QM0(c) if QM0(c) > 0
+par rte(c) export tax rate = TE0(c)/XROW(c) if XROW(c) > 0
+par rts(c) sales tax rate, on the price before tax = TS0(c)/(QQ0(c) - TS0(c))
+par rtf0(f,a) base rate = rtf(f,a)
+par rtm0(c) base rate = rtm(c)
+par rty(d) income tax rate = TY0(d)/YI0(d)
+par mps0(d) saving rate after tax = SAV0(d)/(YI0(d) - TY0(d))
+par left(d) income after tax and saving in the base year = YI0(d) - TY0(d) - SAV0(d)
+par shd(d,d2) transfers between households and companies, share of income after tax and saving = sam(d,d2)/left(d2) if sam(d,d2) != 0
+par shr(d) transfers abroad, share of income after tax and saving = sum(row, sam(row,d))/left(d) if sum(row, sam(row,d)) != 0
+par shg(d) payments to the government other than income tax, share of income after tax and saving = sum(gov, sam(gov,d))/left(d) if sum(gov, sam(gov,d)) != 0
+par shf(d,f) share in factor income = sam(d,f)/YF0(f)
+par shfr(f) share of factor income paid abroad = sum(row, sam(row,f))/YF0(f)
+par trg(d) real transfers from the government = sum(gov, sam(d,gov))
+par trr(d) transfers from abroad = sum(row, sam(d,row))
+par trf(f) factor income from abroad = sum(row, sam(f,row))
+par trgr transfers of the government abroad = sum(gov, sum(row, sam(row,gov)))
+par trrg transfers from abroad to the government = sum(gov, sum(row, sam(gov,row)))
+par pwe(c) world price of exports = 1/(1 - rte(c))
+par pwm(c) world price of imports = 1
+par pwe0(c) base world price = pwe(c)
+par tfpa(a) productivity of value added = 1
+par eff(f,a) productivity of one factor = 1
+par beta(c,h) marginal budget shares = elas(c,h)*QH0(c,h)/(sum(c2, elas(c2,h)*QH0(c2,h)) + sum(a, elash(a,h)*QHA0(a,h)))
+par betah(a,h) marginal budget shares of home consumption = elash(a,h)*QHA0(a,h)/(sum(c2, elas(c2,h)*QH0(c2,h)) + sum(a2, elash(a2,h)*QHA0(a2,h)))
+par gam(c,h) subsistence consumption = QH0(c,h) + beta(c,h)*EH0(h)/frisch(h)
+par gamh(a,h) subsistence home consumption = QHA0(a,h) + betah(a,h)*EH0(h)/frisch(h)
+par cwts(c) weights of consumer prices = sum(h, QH0(c,h))/sum(c2, sum(h, QH0(c2,h)))
+par dwts(c) weights of producer prices = max(0, QD0(c))/sum(c2, max(0, QD0(c2)))
+
+par u0(f) unemployment rate in the base year = 0
+par LF(f) factor supply (labour force) = sum(a, QF0(f,a))/(1 - u0(f))
+par jobless(f) 1 if unemployment is free (set by closures) = 0
+par wagecurve(f) wage curve: elasticity of the real wage to unemployment, needs u0 (0: none) = 0
+par wmin(f) minimum real wage (0: none) = 0
+par quota(c) largest imports (0: no limit) = 0
+par rentgov share of the quota rent that goes to the government (auctioned licences) = 0
+par rentrow share of the quota rent that foreign sellers keep = 0
+par capacity(a) largest output (0: no limit) = 0
+par ef(c) tonnes of CO2 per unit used = 0
+par cap limit on emissions (0: none) = 0
+par ctax tax per tonne of CO2, in real terms = 0
+
+# ---------------------------------------------------------------- variables
+var PA(a) price of an activity's output = 1
+var PVA(a) price of value added = 1
+var PIN(a) price of inputs = 1 if QIN0(a) > 0
+var QA(a) output = QA0(a)
+var QVA(a) value added = QVA0(a)
+var QIN(a) inputs together = QIN0(a) if QIN0(a) > 0
+var QF(f,a) factor use = QF0(f,a) if QF0(f,a) > 0
+var W(f) factor price = 1
+var WD(f,a) factor price in an activity compared with the average = 1 if QF0(f,a) > 0
+var REALW(f) real factor price = 1
+var U(f) unemployment rate = u0(f)
+var QHA(a,h) home consumption = QHA0(a,h) if QHA0(a,h) > 0
+var PX(c) price of home output = 1 if QX0(c) > 0
+var QX(c) home output = QX0(c) if QX0(c) > 0
+var PE(c) price of exports = 1 if QE0(c) > 0
+var PWE(c) world price of exports = pwe0(c) if QE0(c) > 0
+var QE(c) exports = QE0(c) if QE0(c) > 0
+var PD(c) price of home sales = 1 if QD0(c) > 0
+var QD(c) home sales = QD0(c) if QD0(c) > 0
+var PM(c) price of imports = 1 + rtm0(c) if QM0(c) > 0
+var QM(c) imports = QM0(c) if QM0(c) > 0
+var RENT(c) rent on limited imports, share of the world price = 0 if QM0(c) > 0
+var RENTA(a) rent on limited output, share of the price = 0
+var PC(c) price before margins and tax = 1
+var PQ(c) price paid by users = 1
+var QQ(c) supply for home use = QQ0(c)
+var QER(c) exports from the pool = QER0(c) if QER0(c) > 0
+var PCO2 price of a tonne of CO2 = 0
+var EMIT emissions = sum(c, ef(c)*QQ0(c))
+var EXR exchange rate = 1
+var CPI consumer prices = 1
+var DPI producer prices = 1
+var YF(f) factor income = YF0(f)
+var YI(d) income = YI0(d)
+var EH(h) consumption spending = EH0(h)
+var QH(c,h) consumption = QH0(c,h) if QH0(c,h) > 0
+var YG government revenue = sum(c, TS0(c) + TM0(c) + TE0(c)) + sum(a, TA0(a) + sum(f, TF0(f,a))) + sum(d, TY0(d) + shg(d)*left(d)) + sum(f, (1 - sum(d, shf(d,f)) - shfr(f))*YF0(f)) + trrg
+var GSAV government saving = sum(si, sum(gov, sam(si,gov)))
+var FSAV foreign saving in foreign money = sum(si, sum(row, sam(si,row)))
+var IADJ scale of investment = 1
+var GADJ scale of public consumption = 1
+var MPSADJ scale of saving rates = 1
+var TYADJ scale of income taxes = 1
+var TSADD extra points of sales tax on all goods = 0
+var TMADJ scale of tariffs = 1
+var ABS absorption = sum(c, QQ0(c)) - sum(a, QIN0(a)) - sum(c, MG0(c)) - sum(c, QER0(c)) + sum(a, sum(h, QHA0(a,h)))
+var INVSHR share of investment in absorption = sum(c, QI0(c))/ABS
+var GOVSHR share of public consumption in absorption = sum(c, QG0(c))/ABS
+var walras check: saving minus investment = 0
+
+# ---------------------------------------------------------------- production
+eq value_added(a): QVA(a) = QVA0(a)*QA(a)/QA0(a)*(PA(a)*(1-rta(a)-RENTA(a))/((1-TA0(a)/QA0(a))*PVA(a)))^sigmatop(a)
+eq inputs(a) if QIN0(a) > 0: QIN(a) = QIN0(a)*QA(a)/QA0(a)*(PA(a)*(1-rta(a)-RENTA(a))/((1-TA0(a)/QA0(a))*PIN(a)))^sigmatop(a)
+eq cost(a) if sigmatop(a) != 1: PA(a)*(1-rta(a)-RENTA(a))*QA(a) = PVA(a)*QVA(a) + (QIN0(a) > 0)*PIN(a)*QIN(a)
+eq cost1(a) if sigmatop(a) == 1: PA(a)*(1-rta(a)-RENTA(a))/(1-TA0(a)/QA0(a)) = PVA(a)^(QVA0(a)/(QVA0(a)+QIN0(a)))*PIN(a)^(QIN0(a)/(QVA0(a)+QIN0(a)))
+eq input_price(a) if QIN0(a) > 0: PIN(a) = sum(c, ica(c,a)*PQ(c))
+eq factor_use(f,a) if QF0(f,a) > 0: QF(f,a) = QF0(f,a)*QVA(a)/QVA0(a)/tfpa(a)/eff(f,a)*(PVA(a)*tfpa(a)*eff(f,a)*(1+rtf0(f,a))/(W(f)*WD(f,a)*(1+rtf(f,a))))^sigmava(a)
+eq factor_cost(a) if sigmava(a) != 1: PVA(a)*QVA(a) = sum(f if QF0(f,a) > 0, W(f)*WD(f,a)*(1+rtf(f,a))*QF(f,a))
+eq factor_cost1(a) if sigmava(a) == 1: PVA(a)*tfpa(a) = prod(f if QF0(f,a) > 0, (W(f)*WD(f,a)*(1+rtf(f,a))/((1+rtf0(f,a))*eff(f,a)))^share(f,a))
+eq factor_market(f): sum(a if QF0(f,a) > 0, QF(f,a)) = LF(f)*(1 - U(f))
+eq real_wage(f): W(f) = REALW(f)*CPI
+eq employment(f) if jobless(f) == 0 and wagecurve(f) == 0 and wmin(f) == 0: U(f) = u0(f)
+eq wage_curve(f) if wagecurve(f) > 0: REALW(f) = (U(f)/u0(f))^(-wagecurve(f))
+eq minimum_wage(f) if wmin(f) > 0: REALW(f)/wmin(f) >= 1 with U(f)
+eq no_capacity(a) if capacity(a) == 0: RENTA(a) = 0
+eq capacity_limit(a) if capacity(a) > 0: capacity(a) >= QA(a) with RENTA(a)
+eq activity_price(a): PA(a) = sum(c, theta(a,c)*PX(c))
+eq output(c) if QX0(c) > 0: QX(c) = sum(a, theta(a,c)*(QA(a) - sum(h if QHA0(a,h) > 0, QHA(a,h))))
+
+# ---------------------------------------------------------------- trade
+eq export_price(c) if QE0(c) > 0: PE(c) = PWE(c)*(1-rte(c))*EXR
+eq world_price(c) if QE0(c) > 0 and etae(c) == 0: PWE(c) = pwe(c)
+eq foreign_demand(c) if QE0(c) > 0 and etae(c) > 0: QE(c) = QE0(c)*(PWE(c)/pwe(c))^(-etae(c))
+eq export_supply(c) if QE0(c) > 0: QE(c) = QE0(c)*QX(c)/QX0(c)*(PE(c)/PX(c))^sigmat(c)
+eq home_supply(c) if QD0(c) > 0: QD(c) = QD0(c)*QX(c)/QX0(c)*(PD(c)/PX(c))^sigmat(c)
+eq sales(c) if QX0(c) > 0: PX(c)*QX(c) = (QE0(c) > 0)*PE(c)*QE(c) + (QD0(c) > 0)*PD(c)*QD(c)
+eq import_price(c) if QM0(c) > 0: PM(c) = pwm(c)*(1 + rtm(c)*TMADJ + RENT(c))*EXR
+eq import_demand(c) if QM0(c) > 0: QM(c) = QM0(c)*QQ(c)/QQ0(c)*(PC(c)*(1+rtm0(c))/PM(c))^sigmaq(c)
+eq home_demand(c) if QD0(c) > 0: QD(c) = QD0(c)*QQ(c)/QQ0(c)*(PC(c)/PD(c))^sigmaq(c)
+eq mix(c) if sigmaq(c) != 1: PC(c)*GOOD0(c)*QQ(c)/QQ0(c) = (QD0(c) > 0)*PD(c)*QD(c) + (QM0(c) > 0)*PM(c)*QM(c)
+eq mix1(c) if sigmaq(c) == 1: PC(c) = PD(c)^(QD0(c)/GOOD0(c))*(PM(c)/(1+rtm0(c)))^(1-QD0(c)/GOOD0(c))
+eq user_price(c): PQ(c) = (1+rts(c)+TSADD)*(PC(c)*GOOD0(c)/QQ0(c) + sum(c2, icm(c2,c)*PQ(c2))) + ef(c)*(PCO2 + ctax*CPI)
+eq reexports(c) if QER0(c) > 0: QER(c) = QER0(c)*(PQ(c)/(EXR*pwe(c)/pwe0(c)))^(-sigmat(c))
+eq no_quota(c) if QM0(c) > 0 and quota(c) == 0: RENT(c) = 0
+eq import_quota(c) if QM0(c) > 0 and quota(c) > 0: quota(c) >= QM(c) with RENT(c)
+eq emissions: EMIT = sum(c, ef(c)*QQ(c))
+eq no_cap if cap == 0: PCO2 = 0
+eq carbon_cap if cap > 0: cap >= EMIT with PCO2
+
+# ---------------------------------------------------------------- incomes and spending
+eq factor_income(f): YF(f) = sum(a if QF0(f,a) > 0, W(f)*WD(f,a)*QF(f,a)) + trf(f)*EXR
+eq income(d): YI(d) = sum(f, shf(d,f)*YF(f)) + sum(d2, shd(d,d2)*(1-mps0(d2)*MPSADJ)*(1-rty(d2)*TYADJ)*YI(d2)) + trg(d)*CPI + trr(d)*EXR + YI0(d)/sum(d2, YI0(d2))*((1-rentgov-rentrow)*sum(c if QM0(c) > 0, RENT(c)*pwm(c)*EXR*QM(c)) + sum(a, RENTA(a)*PA(a)*QA(a)))
+eq spending(h): EH(h) = (1 - sum(d, shd(d,h)) - shr(h) - shg(h))*(1-mps0(h)*MPSADJ)*(1-rty(h)*TYADJ)*YI(h)
+eq consumption(c,h) if QH0(c,h) > 0: PQ(c)*QH(c,h) = PQ(c)*gam(c,h) + beta(c,h)*(EH(h) - sum(c2, PQ(c2)*gam(c2,h)) - sum(a, PA(a)*gamh(a,h)))
+eq home_consumption(a,h) if QHA0(a,h) > 0: PA(a)*QHA(a,h) = PA(a)*gamh(a,h) + betah(a,h)*(EH(h) - sum(c, PQ(c)*gam(c,h)) - sum(a2, PA(a2)*gamh(a2,h)))
+eq revenue: YG = sum(d, (rty(d)*TYADJ + shg(d)*(1-mps0(d)*MPSADJ)*(1-rty(d)*TYADJ))*YI(d)) + sum(c, (rts(c)+TSADD)*(PC(c)*GOOD0(c)/QQ0(c) + sum(c2, icm(c2,c)*PQ(c2)))*QQ(c)) + sum(c if QM0(c) > 0, rtm(c)*TMADJ*pwm(c)*EXR*QM(c)) + sum(c if QE0(c) > 0, rte(c)*PWE(c)*EXR*QE(c)) + sum(a, rta(a)*PA(a)*QA(a)) + sum(f, sum(a if QF0(f,a) > 0, rtf(f,a)*W(f)*WD(f,a)*QF(f,a))) + sum(f, (1 - sum(d, shf(d,f)) - shfr(f))*YF(f)) + trrg*EXR + rentgov*sum(c if QM0(c) > 0, RENT(c)*pwm(c)*EXR*QM(c)) + (PCO2 + ctax*CPI)*EMIT
+eq budget: YG = GADJ*sum(c, PQ(c)*QG0(c)) + sum(d, trg(d))*CPI + trgr*EXR + GSAV
+eq absorption: ABS = sum(h, EH(h)) + GADJ*sum(c, PQ(c)*QG0(c)) + IADJ*sum(c, PQ(c)*QI0(c))
+eq investment_share: INVSHR*ABS = IADJ*sum(c, PQ(c)*QI0(c))
+eq government_share: GOVSHR*ABS = GADJ*sum(c, PQ(c)*QG0(c))
+eq saving_investment: sum(d, mps0(d)*MPSADJ*(1-rty(d)*TYADJ)*YI(d)) + GSAV + EXR*FSAV = IADJ*sum(c, PQ(c)*QI0(c)) + walras
+eq foreign_balance: sum(c if QM0(c) > 0, pwm(c)*QM(c)*(1 + rentrow*RENT(c))) + sum(f, shfr(f)*YF(f))/EXR + sum(d, shr(d)*(1-mps0(d)*MPSADJ)*(1-rty(d)*TYADJ)*YI(d))/EXR + trgr = sum(c if QE0(c) > 0, PWE(c)*QE(c)) + sum(c if QER0(c) > 0, PQ(c)*QER(c))/EXR + sum(d, trr(d)) + sum(f, trf(f)) + trrg + FSAV
+eq goods_market(c): QQ(c) = sum(a if QIN0(a) > 0, ica(c,a)*QIN(a)) + sum(h if QH0(c,h) > 0, QH(c,h)) + GADJ*QG0(c) + IADJ*QI0(c) + sum(c2, icm(c,c2)*QQ(c2)) + (QER0(c) > 0)*QER(c)
+eq consumer_prices: CPI = sum(c, cwts(c)*PQ(c))
+eq producer_prices: DPI = sum(c if QD0(c) > 0, dwts(c)*PD(c))
+
+# ---------------------------------------------------------------- closure: what is held fixed
+numeraire CPI
+fix WD(f,a), FSAV, GADJ, MPSADJ, TYADJ, TSADD, TMADJ
+closure investment_driven investment is fixed in real terms and saving rates adjust: fix IADJ; free MPSADJ
+closure balanced investment and public consumption keep their shares in absorption, saving rates adjust: free IADJ, GADJ, MPSADJ; fix INVSHR, GOVSHR
+closure income_tax government saving is fixed and income taxes adjust: fix GSAV; free TYADJ
+closure sales_tax government saving is fixed and a uniform sales tax adjusts: fix GSAV; free TSADD
+closure tariffs government saving is fixed and all tariffs move together: fix GSAV; free TMADJ
+closure spending government saving is fixed and public consumption adjusts: fix GSAV; free GADJ
+closure fixed_exchange_rate the exchange rate is fixed and foreign saving adjusts: fix EXR; free FSAV
+closure specific the factors in the set fs cannot move between activities: fix QF(fs,a) if QF0(fs,a) > 0; free WD(fs,a) if QF0(fs,a) > 0; fix W(fs); jobless(fs) = 1
+closure unemployed the factors in the set fs find work at a fixed real wage: jobless(fs) = 1; fix REALW(fs)
+
+# ---------------------------------------------------------------- results
+out GDP real GDP at market prices = sum(c, sum(h, QH(c,h)) + GADJ*QG0(c) + IADJ*QI0(c)) + sum(a, sum(h, QHA(a,h))) + sum(c, base(PWE(c)*EXR)*QE(c)) + sum(c, QER(c)) - sum(c, QM(c))
+out PRIV real private consumption = sum(c, sum(h, QH(c,h))) + sum(a, sum(h, QHA(a,h)))
+out INVEST real investment = IADJ*sum(c, QI0(c))
+out PUBLIC real public consumption = GADJ*sum(c, QG0(c))
+out EXPORTS volume of exports = sum(c, base(PWE(c)*EXR)*QE(c)) + sum(c, QER(c))
+out IMPORTS volume of imports = sum(c, QM(c))
+out REXR real exchange rate = EXR/DPI
+out REVENUE government revenue in real terms = YG/CPI
+out GOVSAV government saving in real terms = GSAV/CPI
+out EVALL gain in welfare, all households = sum(h, EV(h))
+out CARBON price of a tonne of CO2 = PCO2/CPI + ctax
+out EV(h) gain in welfare at base prices = (EH(h) - sum(c, PQ(c)*gam(c,h)) - sum(a, PA(a)*gamh(a,h)))/(prod(c, PQ(c)^beta(c,h))*prod(a, PA(a)^betah(a,h))) + sum(c, gam(c,h)) + sum(a, gamh(a,h)) - EH0(h)
+out CONS(h) real consumption = sum(c, QH(c,h)) + sum(a, QHA(a,h))
+out OUTPUT(a) output = QA(a)
+out PRICE(a) price = PA(a)
+out XVOL(c) exports = QE(c) + QER(c)
+out MVOL(c) imports = QM(c)
+out HOME(c) home sales = QD(c)
+out USER(c) price paid by users = PQ(c)
+out REAL(f) average real factor price = sum(a if QF0(f,a) > 0, W(f)*WD(f,a)*QF(f,a))/sum(a if QF0(f,a) > 0, QF(f,a))/CPI
+out JOBS(f) factor use = LF(f)*(1 - U(f))

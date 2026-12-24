@@ -1,0 +1,80 @@
+title An economy with a government
+note The government taxes output and income, pays transfers and buys goods in fixed real amounts per unit of its budget.
+
+set i, j goods: farm industry services
+set f factors: labour capital
+set home household: home
+set gov government: gov
+set tp_ production tax: tax_prod
+set ti income tax: tax_inc
+
+sam
+             farm industry services labour capital home gov tax_prod tax_inc
+  farm         20       60       10      .       .  100  10        .       .
+  industry     30      120       50      .       .  195  25        .       .
+  services     20       80       60      .       .  180  85        .       .
+  labour       80       60      180      .       .    .   .        .       .
+  capital      50       70       80      .       .    .   .        .       .
+  home          .        .        .    320     200    .  25        .       .
+  gov           .        .        .      .       .    .   .       75      70
+  tax_prod      0       30       45      .       .    .   .        .       .
+  tax_inc       .        .        .      .       .   70   .        .       .
+end
+
+par IO0(i,j) inputs in the base year = sam(i,j)
+par F0(f,j) factor use in the base year = sam(f,j)
+par C0(i) private consumption in the base year = sum(home, sam(i,home))
+par G0(i) public consumption in the base year = sum(gov, sam(i,gov))
+par VA0(j) value added in the base year = sum(f, F0(f,j))
+par T0(j) production tax in the base year = sum(tp_, sam(tp_,j))
+par X0(j) output in the base year = VA0(j) + sum(i, IO0(i,j)) + T0(j)
+par sigma(j) elasticity of substitution between factors = 0.8
+par a(i,j) input of good i per unit of output j = IO0(i,j)/X0(j)
+par tp(j) production tax rate on the price = T0(j)/X0(j)
+par FS(f) factor supply = sum(j, F0(f,j))
+par TR transfers to the household in real terms = sum(home, sum(gov, sam(home,gov)))
+par Y0 income in the base year = sum(f, FS(f)) + TR
+par ty income tax rate = sum(ti, sum(home, sam(ti,home)))/Y0
+par alpha(i) budget shares = C0(i)/sum(j, C0(j))
+par gshare(i) shares of public spending = G0(i)/sum(j, G0(j))
+par TFP(j) productivity = 1
+
+var X(j) output = X0(j)
+var P(j) price = 1
+var V(j) value added = VA0(j)
+var PV(j) price of value added = 1
+var F(f,j) factor use = F0(f,j)
+var W(f) factor price = 1
+var C(i) private consumption = C0(i)
+var G(i) public consumption = G0(i)
+var Y income of the household = Y0
+var YG revenue of the government = sum(j, T0(j)) + ty*Y0
+var CPI consumer prices = 1
+var TYADD extra points of income tax = 0
+var GREAL public spending in real terms = sum(j, G0(j))
+var walras check: zero in equilibrium = 0
+
+eq cost(j): (1 - tp(j))*P(j)*X(j) = PV(j)*V(j) + sum(i, P(i)*a(i,j))*X(j)
+eq value_added(j): V(j) = VA0(j)*X(j)/X0(j)
+eq factor_use(f,j): F(f,j) = F0(f,j)*V(j)/VA0(j)/TFP(j) * (PV(j)*TFP(j)/W(f))^sigma(j)
+eq factor_cost(j): PV(j)*V(j) = sum(f, W(f)*F(f,j))
+eq income: Y = sum(f, W(f)*FS(f)) + TR*CPI + walras
+eq demand(i): C(i) = alpha(i)*(1 - ty - TYADD)*Y/P(i)
+eq revenue: YG = sum(j, tp(j)*P(j)*X(j)) + (ty + TYADD)*Y
+eq public_demand(i): P(i)*G(i) = gshare(i)*(YG - TR*CPI)
+eq public_volume: GREAL = sum(i, G(i))
+eq prices: CPI = prod(i, P(i)^alpha(i))
+eq goods_market(i): X(i) = sum(j, a(i,j)*X(j)) + C(i) + G(i)
+eq factor_market(f): sum(j, F(f,j)) = FS(f)
+numeraire CPI
+fix TYADD
+closure same_services income tax adjusts to keep public services constant: free TYADD; fix GREAL
+
+out GDP real GDP at base prices = sum(i, base(P(i))*(C(i) + G(i)))
+out EV gain in private welfare at base prices = (1 - ty - TYADD)*Y/CPI - base((1 - ty - TYADD)*Y)
+out REVENUE tax revenue in real terms = YG/CPI
+out PUBLIC public services = GREAL
+out OUTPUT(i) output = X(i)
+out PRICE(i) price = P(i)
+out CONS(i) private consumption = C(i)
+out REAL(f) real factor price = W(f)/CPI

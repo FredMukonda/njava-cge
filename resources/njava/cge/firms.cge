@@ -1,0 +1,36 @@
+title Trade with many firms (Melitz)
+note Firms differ in productivity (Pareto). Only the better ones pay the fixed cost of a market. Cheaper trade closes the weakest firms. With theta close to sigma - 1 the model behaves like Krugman's with equal firms.
+
+set r, s countries: home north south
+set first country whose budget is checked: home
+par L(r) workers: home 100, north 200, south 150
+par sigma elasticity between varieties = 4
+par theta spread of productivity across firms (Pareto shape, above sigma - 1) = 5
+par tau(s,r) trade cost factor from s to r = 1 + 0.5*(s != r)
+par fx(s,r) fixed cost of selling from s in r, in workers = 1 + 0.5*(s != r)
+par fe cost of starting a firm, in workers = 2
+par A(r) productivity = 1
+par tm(s,r) tariff factor on costs that is lost (not collected) = 0
+par k average over marginal sales = theta/(theta - sigma + 1)
+
+var W(r) wage = 1
+var N(s) firms that try = (sigma-1)/(sigma*theta)*L(s)/fe
+var P(r) price index = 1
+var CUT(s,r) productivity needed to sell from s in r = 1.5 + (s != r)
+var X(s,r) sales from s to r = L(r)*(0.1 + 0.7*(s == r))
+var walras check: zero in equilibrium = 0
+
+eq cutoff(s,r): (sigma/(sigma-1)*W(s)*tau(s,r)*(1+tm(s,r))/(A(s)*CUT(s,r)*P(r)))^(1-sigma)*W(r)*L(r) = sigma*W(s)*fx(s,r)
+eq sales(s,r): X(s,r) = N(s)*CUT(s,r)^(-theta)*k*sigma*W(s)*fx(s,r)
+eq spending(r): W(r)*L(r) = sum(s, X(s,r)) + (r in first)*walras
+eq entry(s): N(s)*sigma*theta*fe*W(s) = (sigma-1)*sum(r, X(s,r))
+eq wages(s): W(s)*L(s) = sum(r, X(s,r))
+numeraire W('home')
+
+out WELFARE(r) real wage = W(r)/P(r)
+out OWN(r) share of spending on own goods = X(r,r)/(W(r)*L(r))
+out ACR(r) welfare gain by the formula of Arkolakis and others, % = 100*((OWN(r)/base(OWN(r)))^(-1/theta) - 1)
+out FIRMS(r) firms that sell at home = N(r)*CUT(r,r)^(-theta)
+out PRODUCTIVITY(r) average productivity of home firms = CUT(r,r)*(theta/(theta-sigma+1))^(1/(sigma-1))
+out EXPORTERS(s,r) share of firms that sell in each market = (CUT(s,s)/CUT(s,r))^theta
+out TRADE(s,r) trade between countries = X(s,r)

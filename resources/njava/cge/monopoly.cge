@@ -1,0 +1,12 @@
+title Textbook economy with few firms
+note With firms(i) sellers of a home good, each keeps its sales low to hold the price up: price*(1 - 1/(firms*sigma)) = cost. Profits go to the household.
+set k other name for households: {hh}
+par firms(i) number of firms selling at home (0 means perfect competition) = 0
+var MARKUP(i) share of profit in the home price = 0
+var PROFIT(i) profits = 0
+eq markup(i): MARKUP(i) = (firms(i) > 0)/max(1, firms(i)*sigma(i))
+eq profit(i): PROFIT(i) = MARKUP(i)*PD(i)*D(i)
+eq home_supply(i): D(i) = D0(i)*Z(i)/Z0(i)*((1-MARKUP(i))*PD(i)/((1+tz(i))/(1+TP0(i)/Z0(i))*PZ(i)))^psi(i)
+eq sales(i): (1+tz(i))*PZ(i)*Z(i) = pwe(i)*EXR*E(i) + (1-MARKUP(i))*PD(i)*D(i)
+eq income(hh): Y(hh) = sum(f, own(hh,f)*W(f)*FS(f)) + TR(hh)*CPI + Y0(hh)/sum(k, Y0(k))*sum(i, PROFIT(i))
+out PROFITS(i) profits = PROFIT(i)

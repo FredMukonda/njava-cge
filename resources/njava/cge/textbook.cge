@@ -1,0 +1,123 @@
+title Textbook open economy
+note Trade follows Armington (imports and home goods are imperfect substitutes) and a CET frontier (exports and home sales). Saving pays for investment.
+
+set i, j goods: farm industry
+set f factors: capital labour
+set hh households: home
+set gov government: gov
+set si saving and investment: s_i
+set row rest of the world: row
+set tp production tax: tax_prod
+set ti import tariffs: tax_imp
+set ty income tax: tax_inc
+
+sam
+             farm industry capital labour home gov tax_prod tax_imp tax_inc s_i row
+  farm         25       15       .      .   40  12        .       .       .  20  10
+  industry     20       45       .      .   60  25        .       .       .  35  15
+  capital      25       50       .      .    .   .        .       .       .   .   .
+  labour       30       45       .      .    .   .        .       .       .   .   .
+  home          .        .      75     75    .   5        .       .       .   .   .
+  gov           .        .       .      .    .   .       18       5      24   .   .
+  tax_prod      7       11       .      .    .   .        .       .       .   .   .
+  tax_imp       1        4       .      .    .   .        .       .       .   .   .
+  tax_inc       .        .       .      .   24   .        .       .       .   .   .
+  s_i           .        .       .      .   31   5        .       .       .   .  19
+  row          14       30       .      .    .   .        .       .       .   .   .
+end
+
+par IO0(i,j) inputs in the base year = sam(i,j)
+par F0(f,j) factor use in the base year = sam(f,j)
+par V0(j) value added in the base year = sum(f, F0(f,j))
+par TP0(j) production tax in the base year = sum(tp, sam(tp,j))
+par Z0(j) output before tax in the base year = V0(j) + sum(i, IO0(i,j))
+par M0(i) imports in the base year = sum(row, sam(row,i))
+par TM0(i) tariffs in the base year = sum(ti, sam(ti,i))
+par E0(i) exports in the base year = sum(row, sam(i,row))
+par D0(i) home sales in the base year = Z0(i) + TP0(i) - E0(i)
+par Q0(i) goods for home use in the base year = D0(i) + M0(i) + TM0(i)
+par C0(i,hh) consumption in the base year = sam(i,hh)
+par G0(i) public consumption in the base year = sum(gov, sam(i,gov))
+par I0(i) investment in the base year = sum(si, sam(i,si))
+par sigma(i) elasticity between imports and home goods = 2
+par psi(i) elasticity between exports and home sales = 2
+par sigmaf(j) elasticity between factors = 1
+
+par ax(i,j) input of good i per unit of output j = IO0(i,j)/Z0(j)
+par share(f,j) factor shares = F0(f,j)/V0(j)
+par tz(j) production tax rate = TP0(j)/Z0(j)
+par tm(i) import tariff rate = TM0(i)/M0(i) if M0(i) > 0
+par tm0(i) tariff rate in the base year = tm(i)
+par own(hh,f) share of each household in factor income = sam(hh,f)/sum(j, F0(f,j))
+par FS(f) factor supply = sum(j, F0(f,j))
+par TR(hh) transfers from the government in real terms = sum(gov, sam(hh,gov))
+par Y0(hh) income in the base year = sum(f, own(hh,f)*FS(f)) + TR(hh)
+par td(hh) income tax rate = sum(ty, sam(ty,hh))/Y0(hh)
+par sp(hh) saving rate = sum(si, sam(si,hh))/Y0(hh)
+par alpha(i,hh) budget shares = C0(i,hh)/sum(j, C0(j,hh))
+par mu(i) shares of public spending = G0(i)/sum(j, G0(j))
+par lambda(i) shares of investment = I0(i)/sum(j, I0(j))
+par TFP(j) productivity = 1
+par pwe(i) world price of exports = 1
+par pwm(i) world price of imports = 1
+par SF foreign saving in foreign money = sum(si, sum(row, sam(si,row)))
+par R0 revenue in the base year = sum(i, TP0(i) + TM0(i)) + sum(hh, td(hh)*Y0(hh))
+par ss saving rate of the government = sum(si, sum(gov, sam(si,gov)))/R0
+
+var V(j) value added = V0(j)
+var PV(j) price of value added = 1
+var F(f,j) factor use = F0(f,j)
+var W(f) factor price = 1
+var Z(j) output = Z0(j)
+var PZ(j) price of output before tax = 1
+var E(i) exports = E0(i) if E0(i) > 0
+var D(i) home sales = D0(i)
+var PD(i) price of home sales = 1
+var M(i) imports = M0(i) if M0(i) > 0
+var Q(i) goods for home use = Q0(i)
+var PQ(i) price of goods for home use = 1
+var CPI consumer prices = 1
+var EXR exchange rate = 1
+var C(i,hh) consumption = C0(i,hh)
+var Y(hh) household income = Y0(hh)
+var REV government revenue = R0
+var SG government saving = ss*R0
+var G(i) public consumption = G0(i)
+var INV(i) investment = I0(i)
+var SP(hh) household saving = sp(hh)*Y0(hh)
+var walras check: zero in equilibrium = 0
+
+eq factor_use(f,j): F(f,j) = F0(f,j)*V(j)/V0(j)/TFP(j)*(PV(j)*TFP(j)/W(f))^sigmaf(j)
+eq factor_cost(j) if sigmaf(j) != 1: PV(j)*V(j) = sum(f, W(f)*F(f,j))
+eq factor_cost1(j) if sigmaf(j) == 1: PV(j)*TFP(j) = prod(f, W(f)^share(f,j))
+eq value_added(j): V(j) = V0(j)*Z(j)/Z0(j)
+eq cost(j): PZ(j)*Z(j) = PV(j)*V(j) + sum(i, ax(i,j)*PQ(i))*Z(j)
+eq export_supply(i) if E0(i) > 0: E(i) = E0(i)*Z(i)/Z0(i)*(pwe(i)*EXR/((1+tz(i))/(1+TP0(i)/Z0(i))*PZ(i)))^psi(i)
+eq home_supply(i): D(i) = D0(i)*Z(i)/Z0(i)*(PD(i)/((1+tz(i))/(1+TP0(i)/Z0(i))*PZ(i)))^psi(i)
+eq sales(i): (1+tz(i))*PZ(i)*Z(i) = pwe(i)*EXR*E(i) + PD(i)*D(i)
+eq import_demand(i) if M0(i) > 0: M(i) = M0(i)*Q(i)/Q0(i)*(PQ(i)/((1+tm(i))/(1+tm0(i))*pwm(i)*EXR))^sigma(i)
+eq home_demand(i): D(i) = D0(i)*Q(i)/Q0(i)*(PQ(i)/PD(i))^sigma(i)
+eq composite(i): PQ(i)*Q(i) = (1+tm(i))*pwm(i)*EXR*M(i) + PD(i)*D(i)
+eq income(hh): Y(hh) = sum(f, own(hh,f)*W(f)*FS(f)) + TR(hh)*CPI
+eq consumption(i,hh): PQ(i)*C(i,hh) = alpha(i,hh)*(Y(hh)*(1 - td(hh)) - SP(hh))
+eq saving(hh): SP(hh) = sp(hh)*Y(hh)
+eq revenue: REV = sum(j, tz(j)*PZ(j)*Z(j)) + sum(i, tm(i)*pwm(i)*EXR*M(i)) + sum(hh, td(hh)*Y(hh))
+eq public_saving: SG = ss*REV
+eq public_demand(i): PQ(i)*G(i) = mu(i)*(REV - SG - sum(hh, TR(hh))*CPI)
+eq investment(i): PQ(i)*INV(i) = lambda(i)*(sum(hh, SP(hh)) + SG + EXR*SF)
+eq goods_market(i): Q(i) = sum(hh, C(i,hh)) + G(i) + INV(i) + sum(j, ax(i,j)*Z(j))
+eq factor_market(f): sum(j, F(f,j)) = FS(f)
+eq prices: CPI = sum(i, PQ(i)*sum(hh, C0(i,hh)))/sum(i, sum(hh, C0(i,hh)))
+eq foreign_balance: sum(i, pwe(i)*E(i)) + SF = sum(i, pwm(i)*M(i)) + walras
+numeraire CPI
+
+out EV(hh) gain in welfare at base prices = (sum(i, PQ(i)*C(i,hh)))/prod(i, PQ(i)^alpha(i,hh)) - sum(i, base(C(i,hh)))
+out GDP real GDP at base prices = sum(i, sum(hh, C(i,hh)) + G(i) + INV(i) + E(i) - M(i))
+out REXR real exchange rate = EXR/(sum(i, PD(i)*D0(i))/sum(i, D0(i)))
+out REVENUE government revenue in real terms = REV/CPI
+out OUTPUT(i) output = Z(i)
+out EXPORTS(i) exports = E(i)
+out IMPORTS(i) imports = M(i)
+out HOME(i) home sales = D(i)
+out PRICE(i) price of goods for home use = PQ(i)
+out REAL(f) real factor price = W(f)/CPI

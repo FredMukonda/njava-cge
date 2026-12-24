@@ -1,0 +1,60 @@
+title Three goods that are also inputs
+note Each good is made from other goods in fixed proportions (Leontief) and from value added, a CES mix of labour and capital.
+
+set i, j goods: farm industry services
+set f factors: labour capital
+set home household: home
+
+sam
+             farm industry services labour capital home
+  farm         20       60       10      .       .  110
+  industry     30      120       50      .       .  200
+  services     20       80       60      .       .  240
+  labour       80       60      180      .       .    .
+  capital      50       80      100      .       .    .
+  home          .        .        .    320     230    .
+end
+
+par IO0(i,j) inputs in the base year = sam(i,j)
+par F0(f,j) factor use in the base year = sam(f,j)
+par C0(i) consumption in the base year = sum(home, sam(i,home))
+par VA0(j) value added in the base year = sum(f, F0(f,j))
+par X0(j) output in the base year = VA0(j) + sum(i, IO0(i,j))
+par sigma(j) elasticity of substitution between factors = 0.6
+par a(i,j) input of good i per unit of output j = IO0(i,j)/X0(j)
+par FS(f) factor supply = sum(j, F0(f,j))
+par TFP(j) productivity = 1
+par Y0 income in the base year = sum(f, FS(f))
+par elas(i) income elasticity of demand (rescaled so that spending adds up) = 1
+par frisch minus income over income above subsistence = -1
+par beta(i) share of each good in extra spending = elas(i)*C0(i)/sum(j, elas(j)*C0(j))
+par sub(i) subsistence consumption = C0(i) + beta(i)*Y0/frisch
+
+var X(j) output = X0(j)
+var P(j) price = 1
+var V(j) value added = VA0(j)
+var PV(j) price of value added = 1
+var F(f,j) factor use = F0(f,j)
+var W(f) factor price = 1
+var C(i) consumption = C0(i)
+var Y income = Y0
+var CPI consumer prices = 1
+var walras check: zero in equilibrium = 0
+
+eq cost(j): P(j)*X(j) = PV(j)*V(j) + sum(i, P(i)*a(i,j))*X(j)
+eq value_added(j): V(j) = VA0(j)*X(j)/X0(j)
+eq factor_use(f,j): F(f,j) = F0(f,j)*V(j)/VA0(j)/TFP(j) * (PV(j)*TFP(j)/W(f))^sigma(j)
+eq factor_cost(j): PV(j)*V(j) = sum(f, W(f)*F(f,j))
+eq income: Y = sum(f, W(f)*FS(f)) + walras
+eq prices: CPI = sum(i, P(i)*C0(i))/sum(i, C0(i))
+eq demand(i): C(i) = sub(i) + beta(i)/P(i)*(Y - sum(j, P(j)*sub(j)))
+eq goods_market(i): X(i) = sum(j, a(i,j)*X(j)) + C(i)
+eq factor_market(f): sum(j, F(f,j)) = FS(f)
+numeraire CPI
+
+out GDP real GDP at base prices = sum(i, base(P(i))*C(i))
+out EV gain in welfare at base prices = (Y - sum(i, P(i)*sub(i)))/prod(i, P(i)^beta(i)) + sum(i, sub(i)) - base(Y)
+out OUTPUT(i) output = X(i)
+out PRICE(i) price = P(i)
+out CONS(i) consumption = C(i)
+out REAL(f) real factor price = W(f)/CPI

@@ -1,0 +1,12 @@
+    (CGE models and social accounting matrices: package njava.cge. CgeLibrary.guide() lists the tools)
+    Sam s = Sam.build("farm industry").inputs("farm", 10, 25).inputs("industry", 12, 80).factor("labour", 45, 60).consumption("home", 32, 73).make()
+    Sam s = Sam.macro("consumption 60, government 15, investment 25, exports 30, imports 32, wages 45")      from national accounts
+    Sam s = Sam.country("ZMB", 2021)          from World Bank data          Sam s = Sam.read("my_sam.xlsx")          Excel or csv
+    s.check();   s.complete();   s.balance();   s.estimate().keep("row", "c_*").sum("labour", "a_*", 105).solve()      fill, balance, estimate
+    s.aggregate("a_goods = a_farm a_industry");   s.multipliers("gov s_i row");   s.paths("a_farm", "home", "gov s_i row", 5);   s.save("sam.xlsx")
+    CgeLibrary.list();   CgeModel m = CgeLibrary.model("textbook");   m.describe();   m.equations();   m.closures();   m.check()
+    CgeResult r = m.run("tm = 0");   r.summary();   r.show("OUTPUT EXPORTS");   r.get("EV('home')");   r.change("GDP");   r.plot("OUTPUT")
+    m.with("sigma = 4");   m.closure("name");   m.linear("tm = 0", 1);   CgeResult.compare("GDP EV", "one, two", r1, r2)
+    m.sensitivity("tm = 0", "GDP", "sigma", 1, 2, 4);   m.optimise("tm('farm')", 0, 1, "EV('home')");   m.path(2025, 2040, "FS = 1.02*FS")
+    CgeModel z = CgeLibrary.model("standard", sam, "a = a*; c = c*; f = labour capital; h = home; ...")      a country model on your SAM
+    CgeModel own = CgeModel.of(text);   m.extend("more equations")          your own model, written as text
