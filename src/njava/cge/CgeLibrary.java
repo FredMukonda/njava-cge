@@ -24,6 +24,7 @@ public final class CgeLibrary {
             new Entry("firms", null, "Armington, Krugman and Melitz: trade with many firms"),
             new Entry("structuralist", null, "markup prices, demand-led output, income classes"),
             new Entry("energy", null, "energy nests, emissions, carbon cap and carbon tax"),
+            new Entry("climate", null, "regions of the world: trade, energy, carbon markets, climate damage"),
             new Entry("standard", null, "full country model for any social accounting matrix"));
 
     /** The names of the models. */
@@ -40,8 +41,9 @@ public final class CgeLibrary {
         Entry e = entry(name);
         return (e.on == null ? "" : text(e.on) + "\n") + load(name);
     }
-    private static String load(String name) {
-        try (InputStream in = CgeLibrary.class.getResourceAsStream(name + ".cge")) {
+    private static String load(String name) { return (name.equals("climate") ? file("climate_data.cge") + "\n" : "") + file(name + ".cge"); }
+    static String file(String name) {
+        try (InputStream in = CgeLibrary.class.getResourceAsStream(name)) {
             if (in == null) throw new IllegalStateException("The file of the model " + name + " is missing from the package.");
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) { throw new UncheckedIOException(e); }
@@ -51,6 +53,11 @@ public final class CgeLibrary {
     public static CgeModel model(String name) { return CgeModel.of(text(name)); }
     /** A model with your social accounting matrix. Name its accounts with sets: model("textbook", sam, "i = farm shop; h = lab cap"). */
     public static CgeModel model(String name, Sam sam, String with) { return CgeModel.of(text(name), sam, with); }
+
+    /** The model "climate" for regions of your choice, with World Bank data: climate("zambia = ZMB; africa = SSF; europe = EUROPE; rest = WLD", 2022). A country belongs to the first region that names it. */
+    public static CgeModel climate(String regions, int year) { return CgeModel.of(climateText(regions, year)); }
+    /** The text of that model, data included. Save it to use it without the internet. */
+    public static String climateText(String regions, int year) { return WorldData.text(regions, year) + "\n" + file("climate.cge"); }
 
     /** Prints the list of models. */
     public static void list() {

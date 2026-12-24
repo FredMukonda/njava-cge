@@ -180,8 +180,9 @@ public final class CgeResult {
         return o.toString();
     }
 
-    /** Prints base and new values of one variable, element by element. */
+    /** Prints base and new values of one variable, element by element. Several names ("GDP CO2") give a table of the new values. */
     public void levels(String name) {
+        if (name.trim().split("[\\s,]+").length > 1) { several(name); return; }
         Table t = table(name);
         int k = t.columnCount() - 3;
         String[][] r = new String[t.rowCount()][k + 3];
@@ -192,6 +193,30 @@ public final class CgeResult {
         for (int i = 0; i < r.length; i++) { for (int j = 0; j < k; j++) r[i][j] = t.stringColumn(j).get(i); for (int j = 0; j < 3; j++) { double v = t.doubleColumn(k + j).get(i) == null ? Double.NaN : t.doubleColumn(k + j).getDouble(i); r[i][k + j] = j == 2 ? f(v, 2) : num(v); } }
         Sym y = sym(name);
         Out.print(head(y.name + (y.label.isEmpty() ? "" : ", " + y.label)).append(Out.block(h, r, right, k)));
+    }
+
+    private void several(String names) {
+        StringBuilder o = head("");
+        Map<String, List<Sym>> by = new LinkedHashMap<>();
+        for (String n : names.trim().split("[\\s,]+")) { Sym y = sym(n); if (y.dom.length > 1) throw new IllegalArgumentException(n + " has more than one index. Use levels(\"" + n + "\") for it alone."); by.computeIfAbsent(y.dom.length == 0 ? "" : y.sets[0].name, k -> new ArrayList<>()).add(y); }
+        for (List<Sym> l : by.values()) {
+            Sym first = l.get(0);
+            if (first.dom.length == 0) { o.append(Out.block(new String[]{"", "", "value"}, l.stream().map(y -> new String[]{y.name, CgeModel.cut(y.label, 60), num(value(state, y, 0))}).toArray(String[][]::new), new boolean[]{false, false, true}, 2)).append('\n'); continue; }
+            String[] h = new String[l.size() + 1];
+            boolean[] right = new boolean[h.length];
+            h[0] = first.dom[0];
+            for (int j = 0; j < l.size(); j++) { h[j + 1] = l.get(j).name; right[j + 1] = true; }
+            List<String[]> rows = new ArrayList<>();
+            for (int k = 0; k < first.size(); k++) {
+                String[] c = new String[h.length];
+                c[0] = first.sets[0].el.get(k);
+                for (int j = 0; j < l.size(); j++) c[j + 1] = used(l.get(j), k) ? num(value(state, l.get(j), k)) : "";
+                rows.add(c);
+            }
+            o.append(Out.block(h, rows.toArray(String[][]::new), right, 1)).append('\n');
+            o.append(Out.reading(l.stream().filter(y -> !y.label.isEmpty()).map(y -> y.name + " " + y.label).collect(Collectors.joining(", ")) + ".")).append('\n');
+        }
+        Out.print(o.toString().stripTrailing());
     }
 
     /** Prints chosen results of several scenarios next to each other. Changes are in %, or values where the base is zero. */

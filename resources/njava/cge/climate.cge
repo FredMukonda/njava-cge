@@ -1,0 +1,135 @@
+title Regions of the world, energy and climate
+note Every region makes farm goods, energy-intensive goods (heavy), other goods and services, power, coal, and oil and gas. Buyers mix the varieties of all regions (Armington). Burning fuel and industrial processes emit CO2. Money is in billions of dollars, emissions in millions of tonnes, carbon prices in dollars per tonne.
+note Policy: ctax(r) is a carbon tax. quota(r) limits emissions; regions with trade(r) = 1 trade their quotas. border(r) = 1 charges imports of heavy goods for the difference in carbon prices. farms(r) = 1 puts the price on methane and nitrous oxide from farms too.
+note Climate: TEMP is the warming in degrees. Damage takes dam(r)*TEMP^2 of output. For a path over the years add "TEMP = TEMP + tcre*WORLD/1000000" to the yearly changes.
+
+set m(i) materials: farm heavy other
+set b(i) goods with a border charge: heavy
+set v(f) factors that move between sectors: labour capital
+
+par EN0(j,r) energy in the base year = sum(u, IO0(u,j,r)) + IO0('power',j,r)
+par FL0(j,r) fuel in the base year = sum(u, IO0(u,j,r))
+par MT0(j,r) materials in the base year = sum(m, IO0(m,j,r))
+par Z0(j,r) output in the base year = sum(s, X0(j,r,s))
+par V0(j,r) value added in the base year = Z0(j,r) - MT0(j,r) - EN0(j,r)
+par KE0(j,r) value added and energy in the base year = V0(j,r) + EN0(j,r)
+par F0(f,j,r) factor use in the base year = share0(f,j,r)*V0(j,r)
+par Q0(i,r) use in the base year = sum(s, X0(i,s,r))
+par FS(v,r) factor supply = sum(j, F0(v,j,r))
+par RES(j,r) land and deposits = F0('resource',j,r)
+par Y0(r) income in the base year = sum(j, V0(j,r))
+par gap(r) spending above income, a transfer from abroad = sum(i, C0(i,r)) + I0(r) - Y0(r)
+par save(r) saving rate = I0(r)/(Y0(r) + gap(r))
+par TFP(j,r) productivity of value added = 1
+par AEEI(j,r) energy efficiency = 1
+par stop elasticity between materials and the rest = 0.2
+par ske(j) elasticity between value added and energy (not exactly 1): farm 0.4, heavy 0.5, other 0.5, power 0.2, coal 0.3, oilgas 0.3
+par sva(j) elasticity between labour, capital and resources (not exactly 1): farm 0.4, heavy 0.8, other 0.9, power 0.8, coal 0.8, oilgas 1.1
+par sen elasticity between power and fuel = 0.6
+par sfu(j) elasticity between coal and other fuel (not exactly 1): farm 0.5, heavy 1.2, other 1.2, power 1.8, coal 0.5, oilgas 0.5
+par sc elasticity of consumption between goods = 0.5
+par sigma(i) elasticity between the varieties of regions: farm 3, heavy 3, other 3, power 1.5, coal 6, oilgas 10
+par tar(i,s,r) tariff of r on good i from s = 0
+par ctax(r) carbon tax, dollars per tonne of CO2 = 0
+par quota(r) limit on emissions, million tonnes (0 means none) = 0
+par trade(r) the region trades its quota with others = 0
+par border(r) charge on imports for carbon = 0
+par farms(r) farms pay for their gases = 0
+par TEMP0 warming in the base year, degrees = 1.2
+par TEMP warming, degrees = TEMP0
+par dam(r) share of output lost per squared degree = 0.00344
+par tcre degrees per million million tonnes of CO2 = 0.45
+par dep depreciation rate = 0.05
+par ror capital services per unit of capital = 0.12
+
+var X(i,s,r) sales at the factory gate = X0(i,s,r) if X0(i,s,r) > 0
+var Z(j,r) output = Z0(j,r)
+var P(j,r) price at the factory gate = 1
+var PQ(i,r) price of the mix of regions = 1
+var Q(i,r) use = Q0(i,r)
+var MT(j,r) materials = MT0(j,r)
+var PM(j,r) price of materials = 1
+var KE(j,r) value added and energy = KE0(j,r)
+var PKE(j,r) price of value added and energy = 1
+var VA(j,r) value added = V0(j,r)
+var PV(j,r) price of value added = 1
+var EN(j,r) energy = EN0(j,r) if EN0(j,r) > 0
+var PEN(j,r) price of energy = 1 if EN0(j,r) > 0
+var FL(j,r) fuel = FL0(j,r) if FL0(j,r) > 0
+var PFL(j,r) price of fuel = 1 if FL0(j,r) > 0
+var IO(i,j,r) inputs = IO0(i,j,r) if IO0(i,j,r) > 0
+var F(v,j,r) factor use = F0(v,j,r) if F0(v,j,r) > 0
+var W(v,r) factor price = 1
+var WR(j,r) price of land and deposits = 1 if RES(j,r) > 0
+var PC(r) price of carbon, dollars per tonne = 0
+var PP(r) price of quotas = 0
+var POOL price of traded quotas = 0
+var EMIT(r) CO2 emissions, million tonnes = sum(u, sum(j, ECO0(u,j,r)) + ECH0(u,r)) + EPR0(r)
+var WORLD CO2 emissions of the world, million tonnes = sum(r, sum(u, sum(j, ECO0(u,j,r)) + ECH0(u,r)) + EPR0(r))
+var CONT(i,r) CO2 per unit of output, power included, million tonnes per billion dollars = (sum(u, ECO0(u,i,r)) + EPR0(r) + sum(u, ECO0(u,'power',r))*IO0('power',i,r)/Z0('power',r))/Z0(i,r) if i in b
+var CHARGE(i,s,r) charge at the border per unit = 0 if i in b and s != r
+var REV(r) money from carbon = 0
+var Y(r) spending = Y0(r) + gap(r)
+var C(i,r) consumption = C0(i,r) if C0(i,r) > 0
+var CPI(r) consumer prices = 1
+var INV(r) investment = I0(r)
+var PW price of all output in the world = 1
+var DF(r) output left after further damage = 1
+var walras check: zero in equilibrium = 0
+
+eq varieties(i,s,r) if X0(i,s,r) > 0: X(i,s,r) = X0(i,s,r)*Q(i,r)/Q0(i,r)*(PQ(i,r)/(P(i,s)*(1+tar(i,s,r)) + (i in b and s != r)*CHARGE(i,s,r)))^sigma(i)
+eq mix(i,r): PQ(i,r)*Q(i,r) = sum(s if X0(i,s,r) > 0, (P(i,s)*(1+tar(i,s,r)) + (i in b and s != r)*CHARGE(i,s,r))*X(i,s,r))
+eq damage(r): DF(r) = (1 - dam(r)*TEMP^2)/(1 - dam(r)*TEMP0^2)
+eq materials(j,r): MT(j,r) = MT0(j,r)*Z(j,r)/Z0(j,r)*(P(j,r)/PM(j,r))^stop
+eq value_energy(j,r): KE(j,r) = KE0(j,r)*Z(j,r)/Z0(j,r)*(P(j,r)/PKE(j,r))^stop
+eq cost(j,r): P(j,r)*Z(j,r) = PM(j,r)*MT(j,r) + PKE(j,r)*KE(j,r) + PC(r)/1000*((j == 'heavy')*EPR0(r) + (j == 'farm')*farms(r)*EFA0(r))*Z(j,r)/Z0(j,r)
+eq material_price(j,r): PM(j,r)*MT0(j,r) = sum(m, PQ(m,r)*IO0(m,j,r))
+eq material_use(m,j,r) if IO0(m,j,r) > 0: IO(m,j,r) = IO0(m,j,r)*MT(j,r)/MT0(j,r)
+eq value_added(j,r): VA(j,r) = V0(j,r)*KE(j,r)/KE0(j,r)*(PKE(j,r)/PV(j,r))^ske(j)
+eq energy(j,r) if EN0(j,r) > 0: EN(j,r) = EN0(j,r)*KE(j,r)/KE0(j,r)*(PKE(j,r)/PEN(j,r))^ske(j)
+eq value_energy_cost(j,r): PKE(j,r)*KE(j,r) = PV(j,r)*VA(j,r) + (EN0(j,r) > 0)*PEN(j,r)*EN(j,r)
+eq factor_use(v,j,r) if F0(v,j,r) > 0: F(v,j,r) = F0(v,j,r)*VA(j,r)/V0(j,r)/(TFP(j,r)*DF(r))*(PV(j,r)*TFP(j,r)*DF(r)/W(v,r))^sva(j)
+eq resource_use(j,r) if RES(j,r) > 0: RES(j,r) = F0('resource',j,r)*VA(j,r)/V0(j,r)/(TFP(j,r)*DF(r))*(PV(j,r)*TFP(j,r)*DF(r)/WR(j,r))^sva(j)
+eq factor_cost(j,r): PV(j,r)*VA(j,r) = sum(v if F0(v,j,r) > 0, W(v,r)*F(v,j,r)) + (RES(j,r) > 0)*WR(j,r)*RES(j,r)
+eq power_use(j,r) if IO0('power',j,r) > 0: IO('power',j,r) = IO0('power',j,r)*EN(j,r)/EN0(j,r)/AEEI(j,r)*(PEN(j,r)*AEEI(j,r)/PQ('power',r))^sen
+eq fuel(j,r) if FL0(j,r) > 0: FL(j,r) = FL0(j,r)*EN(j,r)/EN0(j,r)/AEEI(j,r)*(PEN(j,r)*AEEI(j,r)/PFL(j,r))^sen
+eq energy_cost(j,r) if EN0(j,r) > 0: PEN(j,r)*EN(j,r) = sum(i if i == 'power' and IO0(i,j,r) > 0, PQ(i,r)*IO(i,j,r)) + (FL0(j,r) > 0)*PFL(j,r)*FL(j,r)
+eq fuel_use(u,j,r) if IO0(u,j,r) > 0: IO(u,j,r) = IO0(u,j,r)*FL(j,r)/FL0(j,r)*(PFL(j,r)/(PQ(u,r) + ECO0(u,j,r)/IO0(u,j,r)*PC(r)/1000))^sfu(j)
+eq fuel_cost(j,r) if FL0(j,r) > 0: PFL(j,r)*FL(j,r) = sum(u if IO0(u,j,r) > 0, (PQ(u,r) + ECO0(u,j,r)/IO0(u,j,r)*PC(r)/1000)*IO(u,j,r))
+eq emissions(r): EMIT(r) = sum(u, sum(j if IO0(u,j,r) > 0, ECO0(u,j,r)*IO(u,j,r)/IO0(u,j,r)) + sum(i if i == u and C0(i,r) > 0, ECH0(u,r)*C(i,r)/C0(i,r))) + EPR0(r)*Z('heavy',r)/Z0('heavy',r)
+eq world_emissions: WORLD = sum(r, EMIT(r))
+eq carbon_price(r): PC(r) = ctax(r) + PP(r)
+eq no_quota(r) if quota(r) == 0: PP(r) = 0
+eq own_quota(r) if quota(r) > 0 and trade(r) == 0: quota(r) >= EMIT(r) with PP(r)
+eq traded_quota(r) if quota(r) > 0 and trade(r) > 0: PP(r) = POOL
+eq no_pool if sum(r, quota(r)*trade(r)) == 0: POOL = 0
+eq pool if sum(r, quota(r)*trade(r)) > 0: sum(r if trade(r)*quota(r) > 0, quota(r)) >= sum(r if trade(r)*quota(r) > 0, EMIT(r)) with POOL
+eq content(i,r) if i in b: CONT(i,r) = (sum(u if IO0(u,i,r) > 0, ECO0(u,i,r)*IO(u,i,r)/IO0(u,i,r)) + EPR0(r)*Z(i,r)/Z0(i,r) + sum(u if IO0(u,'power',r) > 0, ECO0(u,'power',r)*IO(u,'power',r)/IO0(u,'power',r))*IO('power',i,r)/Z('power',r))/Z(i,r)
+eq border_charge(i,s,r) if i in b and s != r: CHARGE(i,s,r) = border(r)*max(PC(r) - PC(s), 0)/1000*CONT(i,s)
+eq carbon_money(r): REV(r) = (ctax(r)*EMIT(r) + PP(r)*(quota(r) > 0)*quota(r) + PC(r)*farms(r)*EFA0(r)*Z('farm',r)/Z0('farm',r))/1000
+eq income(r): Y(r) = sum(v, W(v,r)*FS(v,r)) + sum(j if RES(j,r) > 0, WR(j,r)*RES(j,r)) + REV(r) + sum(i, sum(s if X0(i,s,r) > 0, (tar(i,s,r)*P(i,s) + (i in b and s != r)*CHARGE(i,s,r))*X(i,s,r))) + gap(r)*PW + (r in anchor)*walras
+eq demand(i,r) if C0(i,r) > 0: C(i,r) = C0(i,r)*(1-save(r))*Y(r)/CPI(r)/sum(j, C0(j,r))*(CPI(r)/(PQ(i,r) + sum(u if u == i, ECH0(u,r))/C0(i,r)*PC(r)/1000))^sc
+eq prices(r): CPI(r) = (sum(i if C0(i,r) > 0, C0(i,r)/sum(j, C0(j,r))*(PQ(i,r) + sum(u if u == i, ECH0(u,r))/C0(i,r)*PC(r)/1000)^(1-sc)))^(1/(1-sc))
+eq investment(r): PQ('other',r)*INV(r) = save(r)*Y(r)
+eq goods_market(i,r): Q(i,r) = sum(j if IO0(i,j,r) > 0, IO(i,j,r)) + (C0(i,r) > 0)*C(i,r) + (i == 'other')*INV(r)
+eq sales(i,s): Z(i,s) = sum(r if X0(i,s,r) > 0, X(i,s,r))
+eq factor_market(v,r): sum(j if F0(v,j,r) > 0, F(v,j,r)) = FS(v,r)
+eq world_price: PW = sum(i, sum(s, P(i,s)*Z0(i,s)))/sum(i, sum(s, Z0(i,s)))
+numeraire PW
+
+out CARBON CO2 emissions of the world, million tonnes = WORLD
+out GWP world consumption and investment at base prices = sum(r, sum(i if C0(i,r) > 0, C(i,r)) + INV(r))
+out EVALL gain in consumption, all regions = sum(r, (1-save(r))*Y(r)/CPI(r) - base((1-save(r))*Y(r)))
+out CO2(r) CO2 emissions = EMIT(r)
+out PRICE(r) carbon price = PC(r)
+out GDP(r) real GDP at base prices = sum(i if C0(i,r) > 0, C(i,r)) + INV(r) + sum(i, sum(o if o != r and X0(i,r,o) > 0, X(i,r,o)) - sum(o if o != r and X0(i,o,r) > 0, X(i,o,r)))
+out EV(r) gain in consumption at base prices = (1-save(r))*Y(r)/CPI(r) - base((1-save(r))*Y(r))
+out CONS(r) real consumption = (1-save(r))*Y(r)/CPI(r)
+out MONEY(r) money from carbon = REV(r)
+out SOLD(r) quotas sold to other regions = PP(r)*(quota(r) > 0)*(quota(r) - EMIT(r))/1000
+out HEAVY(r) output of energy-intensive goods = Z('heavy',r)
+out FOSSIL(u,r) output of fuels = Z(u,r)
+out FARMGAS(r) methane and nitrous oxide from farms, CO2 equivalent = EFA0(r)*Z('farm',r)/Z0('farm',r)
+out PERHEAD(r) CO2 per person, tonnes = EMIT(r)/POP(r)
+out LOSS(r) output lost to further warming, % = 100*(1 - DF(r))
+out OUTPUT(i,r) output = Z(i,r)

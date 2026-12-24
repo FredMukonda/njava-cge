@@ -48,7 +48,9 @@ public final class CgeModel {
     public static CgeModel of(String text, Sam sam) { return new CgeModel(text, sam, List.of(), List.of()); }
     /** The same, with sets and parameters of your own: "a = farm industry; sigma = 1.5". */
     public static CgeModel of(String text, Sam sam, String with) { return new CgeModel(text, sam, with == null || with.isBlank() ? List.of() : List.of(with), List.of()); }
-    /** A model from a text file. */
+    /** A model from a text file that holds its own data. */
+    public static CgeModel read(String file) { return read(file, null); }
+    /** A model from a text file, with a matrix. */
     public static CgeModel read(String file, Sam sam) {
         try { return of(Files.readString(Path.of(file)), sam); } catch (java.io.IOException e) { throw new IllegalArgumentException("The file " + file + " could not be read: " + e.getMessage()); }
     }

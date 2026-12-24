@@ -36,9 +36,30 @@ m.with("sigma = 4").run("tm = 0").show("OUTPUT EXPORTS");
 | `firms` | Armington, Krugman and Melitz trade |
 | `structuralist` | markup prices, demand-led output, forced saving, income classes |
 | `energy` | energy nests, emissions, carbon cap and tax, growth over time |
+| `climate` | regions of the world: energy, CO2, trade, carbon taxes and markets, leakage, border charges, farm gases, warming and damage |
 | `standard` | a full country model for any SAM: many activities, goods, factors and households, enterprises, all common taxes, margins, home consumption, nine closures |
 
 `CgeLibrary.text("textbook")` prints the text of a model. Copy it and change it.
+
+## Global environmental issues
+
+```java
+CgeModel world = CgeLibrary.model("climate");                          // seven regions in 2022, no internet needed
+world.run("ctax = 50").summary();                                      // 50 dollars per tonne of CO2 everywhere
+world.run("quota = 0.8*EMIT; trade = 1");                              // quotas and a market for them
+world.run("ctax('europe') = 80; border('europe') = 1");                // imports pay for their carbon
+CgeModel mine = CgeLibrary.climate("zambia = ZMB; sadc = SADC; africa = SSF; rest = WLD", 2022);    // your regions, live data
+```
+
+GDP, trade, electricity and emissions come from the World Bank for about 200 countries. Assumptions of the package: values of fuel
+(20 tonnes of CO2 per 1,000 dollars of coal, 5 for oil and gas), a price of 9 cents per kWh, inputs per unit of output, factor
+shares, the split of fuel between users, trade between countries (spread by distance to fit exports and imports), and all
+elasticities. Warming is 0.45 degrees per million million tonnes of CO2 (IPCC AR6); damage is 0.344% of output per squared degree,
+which gives the 3.1% at three degrees of DICE-2023 (Barrage and Nordhaus, 2024). Land use, forests, water, air pollution and new
+technologies such as carbon capture are not in the model.
+
+When Europe and the USA cut by 20%, 22% of the cut leaks to other regions, and 8% with a border charge. The comparison of models by
+the Energy Modeling Forum (EMF 29) found 5 to 19% without and 2 to 12% with a charge, for a different group of countries and cut.
 
 ## Your own model
 

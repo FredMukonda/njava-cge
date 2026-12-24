@@ -9,4 +9,6 @@
     m.with("sigma = 4");   m.closure("name");   m.linear("tm = 0", 1);   CgeResult.compare("GDP EV", "one, two", r1, r2)
     m.sensitivity("tm = 0", "GDP", "sigma", 1, 2, 4);   m.optimise("tm('farm')", 0, 1, "EV('home')");   m.path(2025, 2040, "FS = 1.02*FS")
     CgeModel z = CgeLibrary.model("standard", sam, "a = a*; c = c*; f = labour capital; h = home; ...")      a country model on your SAM
+    CgeModel w = CgeLibrary.model("climate");   w.run("ctax = 50").summary();   w.run("quota = 0.8*EMIT; trade = 1")      the world: energy, CO2, trade, climate
+    CgeModel w = CgeLibrary.climate("zambia = ZMB; africa = SSF; rest = WLD", 2022)      the same for regions of your choice (World Bank data)
     CgeModel own = CgeModel.of(text);   m.extend("more equations")          your own model, written as text

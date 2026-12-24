@@ -55,6 +55,20 @@ check("best tariff is positive and better than its neighbours", best.get("EV('no
 Table dr = tb.draws("tm = 0", "GDP", "sigma", 30, 20, 1);
 check("draws", dr.rowCount() == 20);
 
+// ----- the world and its climate
+CgeModel wo = CgeLibrary.model("climate");
+CgeResult wt = wo.run("ctax = 50");
+CgeResult wq = wo.run("quota = " + wt.get("WORLD / 7") + "; trade = 1");
+check("climate: a market for quotas gives the emissions and the price of a world tax", near(wq.get("WORLD"), wt.get("WORLD"), 1e-3) && near(wq.get("POOL"), 50, 1.5));
+CgeResult wa = wo.run("quota = 0.8*EMIT");
+CgeResult wm = wo.run("quota = 0.8*EMIT; trade = 1");
+check("climate: trade in quotas makes the same cut cheaper", near(wa.change("WORLD"), -20, 1e-5) && near(wm.change("WORLD"), -20, 1e-5) && wm.get("EVALL") > wa.get("EVALL"));
+check("climate: money from quotas adds up to zero between regions", near(wm.get("sum(r, SOLD(r))"), 0, 1e-6));
+CgeResult wl = wo.run("ctax('europe') = 80");
+CgeResult wb = wo.run("ctax('europe') = 80; border('europe') = 1");
+check("climate: carbon leaks, and less with a border charge", wl.get("EMIT('china')") > wo.value("EMIT('china')") && wb.get("WORLD") < wl.get("WORLD"));
+check("climate: damage of three degrees", near(wo.run("TEMP = 3").get("LOSS('usa')"), 100 * (1 - (1 - 0.00344 * 9) / (1 - 0.00344 * 1.44)), 1e-8));
+
 // ----- SAM: build, estimate, balance
 Sam mac = Sam.macro("consumption 60, government 15, investment 25, exports 30, imports 32, wages 45, sales tax 6, tariffs 2, income tax 9, intermediate 70");
 check("macro SAM balances, and GDP adds up", mac.balanced() && near(mac.get("lab", "act") + mac.get("cap", "act") + 8, 60 + 15 + 25 + 30 - 32, 1e-9));
